@@ -8,6 +8,7 @@ import os
 import math
 import hashlib
 import logging
+from typing import Optional
 from collections import Counter
 from config import Config
 from database.connection import get_cursor
