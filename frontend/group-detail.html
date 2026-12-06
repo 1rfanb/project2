@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Group Hub — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <style>
+    .hub-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+    .hub-nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      border-bottom: 2px solid var(--divider);
+      padding-bottom: 4px;
+      margin-bottom: 24px;
+    }
+    .g-tab-btn {
+      padding: 9px 18px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .g-tab-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+    .g-tab-btn.active {
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38);
+    }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; animation: fadeIn 0.25s ease; }
+
+    .resource-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      transition: all var(--transition);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .resource-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--primary); }
+
+    .chat-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 540px;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chat-bubble {
+      max-width: 75%;
+      padding: 10px 16px;
+      border-radius: var(--radius-lg);
+      font-size: 0.875rem;
+      line-height: 1.4;
+      position: relative;
+    }
+    .chat-bubble.theirs {
+      align-self: flex-start;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-bottom-left-radius: 4px;
+    }
+    .chat-bubble.mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+    .chat-author { font-size: 0.72rem; font-weight: 700; margin-bottom: 2px; opacity: 0.85; }
+    .chat-time { font-size: 0.68rem; margin-top: 4px; opacity: 0.75; text-align: right; }
+    .chat-input-bar {
+      display: flex;
+      gap: 10px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--divider);
+      background: var(--bg-secondary);
+    }
+
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--divider);
+      transition: background var(--transition);
+    }
+    .member-item:hover { background: var(--surface-hover); }
+    .res-type-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .res-type-notes { background: rgba(37, 99, 235, 0.18); color: #60A5FA; border: 1px solid rgba(59, 130, 246, 0.32); }
+    .res-type-pyq { background: rgba(245, 158, 11, 0.16); color: #FBBF24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .res-type-assignment { background: rgba(59, 130, 246, 0.2); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .res-type-guide { background: rgba(99, 102, 241, 0.18); color: #A5B4FC; border: 1px solid rgba(99, 102, 241, 0.3); }
+
+    .exam-badge-urgent { background: rgba(239, 68, 68, 0.16); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.32); }
+    .exam-badge-upcoming { background: rgba(37, 99, 235, 0.18); color: #60A5FA; border: 1px solid rgba(59, 130, 246, 0.32); }
+    .exam-badge-past { background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--divider); }
+
+    /* Live Chat Box Widget */
+    .live-chat-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--divider);
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34D399;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34D399;
+      box-shadow: 0 0 8px #34D399;
+      animation: livePulse 1.8s ease-in-out infinite;
+    }
+    .chat-typing-bar {
+      min-height: 22px;
+      padding: 2px 18px 4px;
+      font-size: 0.74rem;
+      color: var(--primary-light);
+      font-style: italic;
+    }
+    .chat-quick-bar {
+      display: flex;
+      gap: 6px;
+      padding: 6px 16px 0;
+      flex-wrap: wrap;
+    }
+    .chat-quick-chip {
+      font-size: 0.72rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chat-quick-chip:hover {
+      border-color: var(--primary);
+      color: var(--text-primary);
+    }
+    .live-chat-dock {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 950;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .live-chat-drawer {
+      width: 370px;
+      max-width: calc(100vw - 28px);
+      height: 490px;
+      max-height: calc(100vh - 110px);
+      background: var(--surface-glass, #111827);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(59, 130, 246, 0.42);
+      border-radius: 20px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 28px rgba(37, 99, 235, 0.28);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modal3DSpringIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .live-chat-drawer.open { display: flex; }
+    .live-chat-fab {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(37, 99, 235, 0.48);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .live-chat-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(59, 130, 246, 0.62);
+    }
+    .chat-unread-badge {
+      display: none;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #EF4444;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="ai-assistant.html" class="nav-link"><span>🤖</span> AI Chatbot</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link active"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title" id="breadcrumbGroupName">Study Group Hub 👥</div>
+            <div class="page-breadcrumb"><a href="study-groups.html" style="color:var(--text-muted);text-decoration:none;">Study Groups</a> / Group Workspace</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+
+        <!-- Hub Header Hero Card -->
+        <div class="hub-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+            <div style="max-width:680px;">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                <span class="badge badge-green" id="groupSubjectPill"><i class="bi bi-book"></i> Subject</span>
+                <span class="badge badge-lime" id="groupMembersPill"><i class="bi bi-people"></i> 0 Members</span>
+                <span class="badge badge-gray" id="groupPrivacyPill"><i class="bi bi-globe"></i> Public</span>
+                <span class="badge badge-blue" id="groupRolePill" style="display:none;"><i class="bi bi-award"></i> MEMBER</span>
+              </div>
+              <h1 id="groupName" style="font-size:1.6rem;font-weight:800;color:var(--text-primary);margin-bottom:8px;">Loading Group...</h1>
+              <p id="groupDescription" style="font-size:0.9rem;color:var(--text-secondary);line-height:1.5;margin-bottom:0;">Loading group details...</p>
+            </div>
+
+            <!-- Group Actions & Invite Code -->
+            <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end;">
+              <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 14px;display:flex;align-items:center;gap:10px;">
+                <div style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">INVITE CODE:</div>
+                <div id="inviteCodeDisplay" style="font-family:monospace;font-size:1.05rem;font-weight:800;color:var(--primary);letter-spacing:1.5px;">--------</div>
+                <button class="btn btn-sm btn-secondary" onclick="copyInviteCode()" title="Copy Code">
+                  <i class="bi bi-copy"></i>
+                </button>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-primary" onclick="openUploadModal('notes')">
+                  <i class="bi bi-cloud-arrow-up"></i> Upload Resource
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="openAddExamModal()">
+                  <i class="bi bi-calendar-plus"></i> Add Exam
+                </button>
+                <button class="btn btn-sm btn-outline" id="leaveGroupBtn" onclick="handleLeaveGroup()" style="display:none;color:var(--danger);border-color:var(--danger);">
+                  <i class="bi bi-box-arrow-left"></i> Leave
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="hub-nav-tabs">
+          <button class="g-tab-btn active" onclick="switchGroupTab('dashboard')"><i class="bi bi-speedometer2"></i> Dashboard</button>
+          <button class="g-tab-btn" onclick="switchGroupTab('notes')"><i class="bi bi-journal-text"></i> Shared Notes (<span id="notesCount">0</span>)</button>
+          <button class="g-tab-btn" onclick="switchGroupTab('pyq')"><i class="bi bi-file-earmark-check"></i> PYQ Library (<span id="pyqCount">0</span>)</button>
+          <button class="g-tab-btn" onclick="switchGroupTab('discussions')"><i class="bi bi-chat-dots"></i> Live Chat <span class="live-dot" style="display:inline-block;margin-left:2px;"></span></button>
+          <button class="g-tab-btn" onclick="switchGroupTab('members')"><i class="bi bi-people"></i> Members (<span id="membersCount">0</span>)</button>
+          <button class="g-tab-btn" id="requestsTabBtn" onclick="switchGroupTab('requests')" style="display:none;"><i class="bi bi-person-plus"></i> Join Requests (<span id="requestsCount">0</span>)</button>
+        </div>
+
+        <!-- TAB 1: DASHBOARD -->
+        <div class="tab-section active" id="tab-dashboard">
+
+          <!-- Overview Stats Bar -->
+          <div class="stats-grid mb-6">
+            <div class="stat-card">
+              <div class="stat-icon green"><i class="bi bi-person-badge"></i></div>
+              <div class="stat-info">
+                <h3 id="statAdminName" style="font-size:1.1rem;">Leader</h3>
+                <p>Group Admin</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon lime"><i class="bi bi-people"></i></div>
+              <div class="stat-info">
+                <h3 id="statMemberCount">0</h3>
+                <p>Squad Members</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon purple"><i class="bi bi-journal-check"></i></div>
+              <div class="stat-info">
+                <h3 id="statNotesCount">0</h3>
+                <p>Shared Notes</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon orange"><i class="bi bi-calendar-event"></i></div>
+              <div class="stat-info">
+                <h3 id="statExamsCount">0</h3>
+                <p>Upcoming Exams</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming Group Exams Section -->
+          <div class="card mb-6">
+            <div class="card-header">
+              <div>
+                <div class="card-title">📅 Upcoming Squad Examinations &amp; Reminders</div>
+                <div class="card-subtitle">Shared exam schedules with automated email reminders for all group members</div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="openAddExamModal()">
+                <i class="bi bi-plus-lg"></i> Schedule Exam
+              </button>
+            </div>
+            <div id="groupExamsList">
+              <div class="loading-state"><div class="spinner"></div><span>Loading upcoming exams...</span></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Announcements -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">📢 Group Announcements</div>
+                  <div class="card-subtitle">Official updates from group owners and moderators</div>
+                </div>
+                <button class="btn btn-sm btn-primary" id="newAnnouncementBtn" onclick="openAnnouncementModal()" style="display:none;">
+                  + Post Announcement
+                </button>
+              </div>
+              <div id="announcementsList">
+                <div class="loading-state"><div class="spinner"></div><span>Loading announcements...</span></div>
+              </div>
+            </div>
+
+            <!-- Activity Feed -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">⚡ Recent Activity</div>
+                  <div class="card-subtitle">Latest resources, members, and updates</div>
+                </div>
+              </div>
+              <div id="activityFeedList">
+                <div class="loading-state"><div class="spinner"></div><span>Loading activity...</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SHARED NOTES -->
+        <div class="tab-section" id="tab-notes">
+          <div class="card mb-4">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;flex:1;">
+                <input type="text" class="form-control" id="searchNotesInput" placeholder="Search notes by title or topic..." style="max-width:280px;" oninput="filterNotes()">
+                <select class="form-control" id="notesSubjectFilter" style="max-width:200px;" onchange="filterNotes()">
+                  <option value="">All Subjects</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" onclick="openUploadModal('notes')">
+                <i class="bi bi-cloud-arrow-up"></i> Upload Notes / Study Guide
+              </button>
+            </div>
+          </div>
+          <div class="grid-3" id="notesGrid">
+            <div class="loading-state"><div class="spinner spinner-lg"></div><span>Loading shared notes...</span></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PYQ LIBRARY -->
+        <div class="tab-section" id="tab-pyq">
+          <div class="card mb-4">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;flex:1;">
+                <input type="text" class="form-control" id="searchPyqInput" placeholder="Search PYQ papers..." style="max-width:280px;" oninput="filterPyqs()">
+                <select class="form-control" id="pyqSubjectFilter" style="max-width:200px;" onchange="filterPyqs()">
+                  <option value="">All Subjects</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" onclick="openUploadModal('pyq')">
+                <i class="bi bi-file-earmark-plus"></i> Upload Question Paper (PYQ)
+              </button>
+            </div>
+          </div>
+          <div class="grid-3" id="pyqGrid">
+            <div class="loading-state"><div class="spinner spinner-lg"></div><span>Loading question papers...</span></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: LIVE CHAT / DISCUSSIONS -->
+        <div class="tab-section" id="tab-discussions">
+          <div class="chat-container holo-border">
+            <div class="live-chat-header">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="live-pill"><span class="live-dot"></span> LIVE GROUP CHAT</span>
+                <span id="onlineMembersLabel" style="font-size:0.78rem;color:var(--text-muted);font-weight:600;">1 online</span>
+              </div>
+              <a id="groupAiAssistLink" href="ai-assistant.html?mode=group_assist" class="btn btn-sm btn-outline" style="font-size:0.76rem;">
+                <i class="bi bi-robot"></i> Ask AI About Group Notes
+              </a>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="loading-state"><div class="spinner"></div><span>Connecting to live group chat...</span></div>
+            </div>
+            <div class="chat-typing-bar" id="chatTypingIndicator"></div>
+            <div class="chat-quick-bar">
+              <button type="button" class="chat-quick-chip" onclick="sendQuickChatReaction('👍 Agreed!')">👍 Agreed!</button>
+              <button type="button" class="chat-quick-chip" onclick="sendQuickChatReaction('🔥 Great notes!')">🔥 Great notes!</button>
+              <button type="button" class="chat-quick-chip" onclick="sendQuickChatReaction('❓ Need help with this topic')">❓ Need help</button>
+              <button type="button" class="chat-quick-chip" onclick="sendQuickChatReaction('📚 Ready for group study!')">📚 Ready to study</button>
+            </div>
+            <form class="chat-input-bar" id="chatForm" onsubmit="handleSendDiscussion(event, 'chatInput')">
+              <input type="text" class="form-control" id="chatInput" placeholder="Message your study group live..." autocomplete="off" oninput="notifyTypingStatus()">
+              <button type="submit" class="btn btn-primary" id="chatSendBtn"><i class="bi bi-send"></i> Send</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- TAB 5: MEMBERS -->
+        <div class="tab-section" id="tab-members">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Group Members</div>
+                <div class="card-subtitle">Collaborating students and moderators</div>
+              </div>
+            </div>
+            <div id="membersList">
+              <div class="loading-state"><div class="spinner"></div><span>Loading members...</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: JOIN REQUESTS -->
+        <div class="tab-section" id="tab-requests">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pending Membership Requests</div>
+                <div class="card-subtitle">Review access requests for this private study group</div>
+              </div>
+            </div>
+            <div id="joinRequestsList">
+              <div class="loading-state"><div class="spinner"></div><span>Loading requests...</span></div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Schedule Group Exam Modal -->
+  <div class="modal-overlay" id="groupExamModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title"><i class="bi bi-calendar-event text-green"></i> Schedule Group Exam &amp; Notification</span>
+        <button class="modal-close" onclick="closeModal('groupExamModal')">&times;</button>
+      </div>
+      <form id="groupExamForm" onsubmit="handleCreateGroupExam(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Subject Name <span style="color:var(--danger)">*</span></label>
+            <input type="text" class="form-control" id="examSubjectInput" placeholder="e.g. Data Structures &amp; Algorithms" required>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Exam Date <span style="color:var(--danger)">*</span></label>
+              <input type="date" class="form-control" id="examDateInput" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Exam Time (optional)</label>
+              <input type="time" class="form-control" id="examTimeInput">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Reminder Timing</label>
+            <select class="form-control" id="examRemindDaysSelect">
+              <option value="1" selected>1 Day Before (Recommended)</option>
+              <option value="2">2 Days Before</option>
+              <option value="3">3 Days Before</option>
+              <option value="0">On Exam Morning</option>
+            </select>
+            <small style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:4px;">
+              An automated notification will be emailed to all active group members with syllabus review notes.
+            </small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description / Instructions (optional)</label>
+            <textarea class="form-control" id="examDescInput" rows="2" placeholder="e.g. Covers Modules 1-4, bring non-programmable calculator..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('groupExamModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveExamBtn"><i class="bi bi-bell"></i> Schedule &amp; Enable Reminders</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Upload Resource Modal -->
+  <div class="modal-overlay" id="uploadResourceModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="uploadModalTitle"><i class="bi bi-cloud-arrow-up text-green"></i> Upload Study Resource</span>
+        <button class="modal-close" onclick="closeModal('uploadResourceModal')">&times;</button>
+      </div>
+      <form id="uploadResourceForm" onsubmit="handleResourceUpload(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Resource Title <span style="color:var(--danger)">*</span></label>
+            <input type="text" class="form-control" id="resTitle" placeholder="e.g. Unit 3 Trees &amp; Graphs Summary" required>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Type</label>
+              <select class="form-control" id="resType">
+                <option value="notes">Notes</option>
+                <option value="pyq">Previous Year Questions (PYQ)</option>
+                <option value="assignment">Assignment / Problem Set</option>
+                <option value="guide">Study Guide</option>
+                <option value="reference">Reference Material</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subject / Unit</label>
+              <input type="text" class="form-control" id="resSubject" placeholder="e.g. Module 2">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Select File (PDF, DOCX, TXT) <span style="color:var(--danger)">*</span></label>
+            <div class="dropzone" id="fileDropzone" onclick="document.getElementById('resFileInput').click()">
+              <div class="dropzone-icon">📁</div>
+              <div class="dropzone-text" id="dropzoneText">Click or Drag &amp; Drop file here</div>
+              <div class="dropzone-subtext">Max size: 50 MB</div>
+            </div>
+            <input type="file" id="resFileInput" style="display:none;" onchange="handleFileSelected(this)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description (optional)</label>
+            <textarea class="form-control" id="resDesc" rows="2" placeholder="Brief description of contents..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('uploadResourceModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="uploadSubmitBtn"><i class="bi bi-upload"></i> Upload Resource</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Announcement Modal -->
+  <div class="modal-overlay" id="announcementModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title"><i class="bi bi-megaphone text-green"></i> Post Group Announcement</span>
+        <button class="modal-close" onclick="closeModal('announcementModal')">&times;</button>
+      </div>
+      <form id="announcementForm" onsubmit="handlePostAnnouncement(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Announcement Title <span style="color:var(--danger)">*</span></label>
+            <input type="text" class="form-control" id="annTitle" placeholder="e.g. Midterm Preparation Meetup on Friday" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Message Content <span style="color:var(--danger)">*</span></label>
+            <textarea class="form-control" id="annContent" rows="4" placeholder="Write announcement details..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('announcementModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="annSubmitBtn"><i class="bi bi-send"></i> Post Announcement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Comments Modal -->
+  <div class="modal-overlay" id="commentsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="commentsModalTitle"><i class="bi bi-chat-left-text text-green"></i> Resource Comments</span>
+        <button class="modal-close" onclick="closeModal('commentsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="commentsList" style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:16px;"></div>
+        <div class="form-group mb-0">
+          <input type="text" class="form-control" id="newCommentInput" placeholder="Add a comment or question...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('commentsModal')">Close</button>
+        <button class="btn btn-primary" onclick="submitComment()"><i class="bi bi-chat"></i> Post Comment</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- Persistent Floating Live Group Chat Box -->
+  <div class="live-chat-dock" id="liveGroupChatDock">
+    <div class="live-chat-drawer" id="liveChatDrawer" aria-label="Live Group Chat Box">
+      <div class="live-chat-header">
+        <div>
+          <div style="font-weight:800;font-size:0.9rem;color:var(--text-primary);display:flex;align-items:center;gap:7px;">
+            <span class="live-dot"></span>
+            <span id="drawerGroupTitle">Group Live Chat</span>
+          </div>
+          <div id="drawerOnlineLabel" style="font-size:0.72rem;color:var(--text-muted);">1 member online</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="icon-btn" onclick="switchGroupTab('discussions'); toggleFloatingChat(false);" title="Expand to Full View" style="width:30px;height:30px;">
+            <i class="bi bi-arrows-angle-expand"></i>
+          </button>
+          <button type="button" class="icon-btn" onclick="toggleFloatingChat(false)" title="Minimize" style="width:30px;height:30px;">
+            <i class="bi bi-dash-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div class="chat-messages" id="floatingChatMessages" style="padding:14px;gap:10px;">
+        <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:0.84rem;">Connecting to live chat...</div>
+      </div>
+      <div class="chat-typing-bar" id="floatingTypingIndicator" style="padding:2px 14px;"></div>
+      <form class="chat-input-bar" style="padding:10px 12px;" onsubmit="handleSendDiscussion(event, 'floatingChatInput')">
+        <input type="text" class="form-control" id="floatingChatInput" placeholder="Type a live message..." autocomplete="off" oninput="notifyTypingStatus()" style="padding:8px 12px;font-size:0.86rem;">
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send-fill"></i></button>
+      </form>
+    </div>
+
+    <button type="button" class="live-chat-fab" id="liveChatToggleBtn" onclick="toggleFloatingChat()">
+      <span class="live-dot"></span>
+      <i class="bi bi-chat-dots-fill"></i>
+      <span>Live Chat</span>
+      <span class="chat-unread-badge" id="unreadChatBadge">0</span>
+    </button>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/group-detail.js"></script>
+</body>
+</html>

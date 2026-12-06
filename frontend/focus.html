@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Mode &amp; Study Timer — Intelligent Exam Planner</title>
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    .timer-container {
+      max-width: 580px;
+      margin: 0 auto 30px auto;
+      text-align: center;
+      background: var(--bg-card);
+      border-radius: 28px;
+      padding: 40px 30px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+    }
+    .timer-digits {
+      font-size: 3.6rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #60A5FA;
+      text-shadow: 0 0 28px rgba(59, 130, 246, 0.35);
+      margin: 0;
+      letter-spacing: -2px;
+      line-height: 1;
+      position: relative;
+      z-index: 2;
+    }
+    .mode-pills {
+      display: inline-flex;
+      background: var(--bg-secondary);
+      padding: 5px;
+      border-radius: 30px;
+      gap: 6px;
+      margin-bottom: 24px;
+      border: 1px solid var(--border);
+    }
+    .mode-pill {
+      border: none;
+      background: transparent;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .mode-pill.active {
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: white;
+      box-shadow: 0 2px 12px rgba(37, 99, 235, 0.45);
+    }
+    .timer-controls {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .btn-circle-lg {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #2563EB, #3B82F6);
+      color: white;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(37, 99, 235, 0.5);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-circle-lg:hover {
+      transform: scale(1.06);
+      box-shadow: 0 6px 24px rgba(59, 130, 246, 0.65);
+    }
+    .btn-circle-sm {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-circle-sm:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+    .sound-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .sound-badge.active {
+      border-color: #3B82F6;
+      background: rgba(37, 99, 235, 0.2);
+      color: #60A5FA;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-layout">
+    <main class="main-content" style="max-width: 1000px; margin: 0 auto; padding: 30px 20px;">
+      
+      <!-- Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:16px;">
+        <div>
+          <a href="dashboard.html" style="text-decoration:none; color:var(--text-muted); font-size:0.875rem; display:inline-flex; align-items:center; gap:6px; margin-bottom:6px;">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+          </a>
+          <h1 style="font-size:1.8rem; font-weight:800; margin:0;">
+            ⏳ Focus Mode &amp; Study Timer
+          </h1>
+          <p style="color:var(--text-muted); margin:4px 0 0 0;">
+            Eliminate distractions with Pomodoro intervals and synthetic ambient focus audio.
+          </p>
+        </div>
+        <div>
+          <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+            <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+            <span id="themeLabel">Dark</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Timer Card -->
+      <div class="timer-container holo-border">
+        <!-- Interval Pills -->
+        <div class="mode-pills">
+          <button class="mode-pill active" onclick="switchMode('pomodoro', 25, this)">Focus (25m)</button>
+          <button class="mode-pill" onclick="switchMode('short_break', 5, this)">Break (5m)</button>
+          <button class="mode-pill" onclick="switchMode('long_break', 15, this)">Long Break (15m)</button>
+          <button class="mode-pill" onclick="switchMode('custom', 50, this)">Deep (50m)</button>
+        </div>
+
+        <!-- Subject Tag Selector -->
+        <div style="margin-bottom:12px;">
+          <select id="focusSubjectSelect" style="padding:6px 14px; border-radius:12px; border:1px solid var(--border); font-size:0.85rem; font-weight:700; background:var(--surface);">
+            <option value="">-- General Study Session --</option>
+          </select>
+        </div>
+
+        <!-- Digits inside Breathing Dual-Orbit SVG Ring -->
+        <div class="focus-ring-wrap">
+          <div class="focus-ring-halo"></div>
+          <svg class="focus-ring-svg" viewBox="0 0 260 260">
+            <defs>
+              <linearGradient id="focusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563EB" />
+                <stop offset="55%" stop-color="#38BDF8" />
+                <stop offset="100%" stop-color="#60A5FA" />
+              </linearGradient>
+            </defs>
+            <circle class="focus-ring-track" cx="130" cy="130" r="115"></circle>
+            <circle class="focus-ring-orbit" cx="130" cy="130" r="102"></circle>
+            <circle class="focus-ring-progress" id="focusRingProgress" cx="130" cy="130" r="115"></circle>
+            <circle id="focusOrbitDot" cx="245" cy="130" r="5.5" fill="#38BDF8" style="filter: drop-shadow(0 0 8px #38BDF8); transition: cx 0.85s cubic-bezier(0.16, 1, 0.3, 1), cy 0.85s cubic-bezier(0.16, 1, 0.3, 1);"></circle>
+          </svg>
+          <div class="timer-digits" id="timerDigits">25:00</div>
+        </div>
+
+        <!-- Controls -->
+        <div class="timer-controls">
+          <button class="btn-circle-sm" onclick="resetTimer()" title="Reset Timer">
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+          <button class="btn-circle-lg" id="playPauseBtn" onclick="togglePlayPause()" title="Start / Pause">
+            <i class="bi bi-play-fill" id="playPauseIcon"></i>
+          </button>
+          <button class="btn-circle-sm" onclick="finishSessionEarly()" title="Complete Early">
+            <i class="bi bi-check-lg"></i>
+          </button>
+        </div>
+
+        <!-- Ambient Sound Controls (Web Audio API) -->
+        <div style="margin-top:28px; border-top:1px solid var(--border); padding-top:20px;">
+          <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:10px;">
+            <i class="bi bi-headphones"></i> AMBIENT BACKGROUND NOISE
+          </div>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button class="sound-badge" id="soundNone" onclick="setSound('none')"><i class="bi bi-volume-mute"></i> Silent</button>
+            <button class="sound-badge" id="soundRain" onclick="setSound('rain')"><i class="bi bi-cloud-rain"></i> Gentle Rain <span class="eq-bars"><span></span><span></span><span></span></span></button>
+            <button class="sound-badge" id="soundWhite" onclick="setSound('white')"><i class="bi bi-soundwave"></i> White Noise <span class="eq-bars"><span></span><span></span><span></span></span></button>
+            <button class="sound-badge" id="soundBinaural" onclick="setSound('binaural')"><i class="bi bi-activity"></i> 40Hz Gamma <span class="eq-bars"><span></span><span></span><span></span></span></button>
+          </div>
+          <canvas id="focusWaveCanvas" class="focus-wave-canvas" width="420" height="44"></canvas>
+        </div>
+      </div>
+
+      <!-- Stats Summary -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:18px; margin-bottom:30px;">
+        <div class="card" style="padding:20px; border-radius:18px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; gap:16px;">
+          <div style="width:48px; height:48px; border-radius:14px; background:rgba(37,99,235,0.18); color:#60A5FA; border:1px solid rgba(59,130,246,0.3); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
+            <i class="bi bi-clock-history"></i>
+          </div>
+          <div>
+            <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">TOTAL FOCUS TIME</div>
+            <div id="statTotalMinutes" style="font-size:1.4rem; font-weight:800; color:var(--text-primary);">0 mins</div>
+          </div>
+        </div>
+        <div class="card" style="padding:20px; border-radius:18px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; gap:16px;">
+          <div style="width:48px; height:48px; border-radius:14px; background:rgba(59,130,246,0.18); color:#93C5FD; border:1px solid rgba(59,130,246,0.3); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
+            <i class="bi bi-check2-circle"></i>
+          </div>
+          <div>
+            <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">COMPLETED SESSIONS</div>
+            <div id="statCompletedCount" style="font-size:1.4rem; font-weight:800; color:var(--text-primary);">0</div>
+          </div>
+        </div>
+        <div class="card" style="padding:20px; border-radius:18px; border:1px solid var(--border); background:var(--bg-card); display:flex; align-items:center; gap:16px;">
+          <div style="width:48px; height:48px; border-radius:14px; background:rgba(245,158,11,0.16); color:#FBBF24; border:1px solid rgba(245,158,11,0.3); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
+            <i class="bi bi-trophy"></i>
+          </div>
+          <div>
+            <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700;">POINTS EARNED</div>
+            <div id="statPointsEarned" style="font-size:1.4rem; font-weight:800; color:var(--text-primary);">+0 pts</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Focus Sessions History -->
+      <div class="card" style="padding:24px; border-radius:20px; border:1px solid var(--border); background:var(--bg-card);">
+        <h3 style="font-size:1.15rem; font-weight:800; margin:0 0 16px 0;">Recent Focus Sessions</h3>
+        <div id="recentSessionsContainer">
+          <p style="color:var(--text-muted); font-size:0.9rem;">Loading session history...</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/focus.js"></script>
+</body>
+</html>

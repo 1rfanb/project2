@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study History — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="ai-assistant.html" class="nav-link"><span>🤖</span> AI Chatbot</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link active"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title">Study History 📅</div>
+            <div class="page-breadcrumb">Archived study plans, completed sessions, and consistency timeline</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Streak Card -->
+        <div class="card mb-6" style="background:linear-gradient(135deg,#0B1120 0%,#1D4ED8 60%,#2563EB 100%);border:1px solid rgba(59,130,246,0.38);color:#fff;box-shadow:0 10px 32px rgba(37,99,235,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div style="font-size:2.5rem;">🔥</div>
+              <div>
+                <div style="font-size:1.3rem;font-weight:800;" id="streakTitle">Learning Streak Active</div>
+                <div style="font-size:0.875rem;opacity:0.9;" id="streakSubtitle">Keep logging study sessions daily to maintain your momentum!</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge" style="background:rgba(255,255,255,0.2);color:#fff;font-size:1rem;padding:6px 14px;" id="streakBadge">0 Days Streak</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- History Timeline Container -->
+        <div class="section-header">
+          <div class="section-title">Archived <span>Study Plans</span></div>
+        </div>
+
+        <div id="historyListContainer" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="loading-state"><div class="spinner spinner-lg"></div><span>Retrieving saved study plans...</span></div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state card" id="historyEmptyState" style="display:none;">
+          <div class="empty-state-mascot">📅</div>
+          <div class="empty-state-title">No archived study plans found!</div>
+          <div class="empty-state-desc">Generate study plans in the Daily Planner to record your preparation history and track consistency over time.</div>
+          <a href="daily-planner.html" class="btn btn-primary mt-4"><i class="bi bi-calendar-plus"></i> Open AI Study Planner</a>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Plan Details Modal -->
+  <div class="modal-overlay" id="planDetailsModal">
+    <div class="modal" style="max-width:580px;">
+      <div class="modal-header">
+        <span class="modal-title" id="detailsModalTitle"><i class="bi bi-file-text text-green"></i> Study Plan Details</span>
+        <button class="modal-close" onclick="closeModal('planDetailsModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="planDetailsBody">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('planDetailsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>

@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Authentication — Intelligent Exam Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+
+  <style>
+    /* ============================================================
+       ELECTRIC BLUE + DEEP BLACK THEME VARIABLES
+       ============================================================ */
+    :root,
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas:        #050816;
+      --bg-secondary:     #0B1120;
+      --surface:          #111827;
+      --surface-glass:    rgba(17, 24, 39, 0.92);
+      --surface-trans:    rgba(11, 17, 32, 0.78);
+      --primary:          #2563EB;
+      --primary-dark:     #1D4ED8;
+      --primary-light:    #3B82F6;
+      --lime:             #60A5FA;
+      --lime-neon:        #60A5FA;
+      --lime-glow:        rgba(59, 130, 246, 0.36);
+      --emerald-glow:     rgba(37, 99, 235, 0.28);
+      --text-main:        #F8FAFC;
+      --text-sub:         #94A3B8;
+      --text-muted:       #94A3B8;
+      --text-inverse:     #FFFFFF;
+      --border:           #1E293B;
+      --border-focus:     #3B82F6;
+      --input-bg:         #0B1120;
+      --card-shadow:      0 24px 70px rgba(0, 0, 0, 0.75), 0 0 42px rgba(37, 99, 235, 0.22);
+      --radius-container: 28px;
+      --radius-btn:       14px;
+      --radius-input:     12px;
+      --font:             'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --speed:            0.6s;
+      --bezier:           cubic-bezier(0.65, 0, 0.35, 1);
+      --danger:           #F87171;
+      --danger-bg:        rgba(248, 113, 113, 0.14);
+      --success:          #34D399;
+      --success-bg:       rgba(52, 211, 153, 0.14);
+    }
+
+    [data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas:        #F1F5F9;
+      --bg-secondary:     #E2E8F0;
+      --surface:          #FFFFFF;
+      --surface-glass:    rgba(255, 255, 255, 0.92);
+      --surface-trans:    rgba(248, 250, 252, 0.75);
+      --primary:          #2563EB;
+      --primary-dark:     #1D4ED8;
+      --primary-light:    #3B82F6;
+      --lime:             #60A5FA;
+      --lime-neon:        #60A5FA;
+      --lime-glow:        rgba(37, 99, 235, 0.28);
+      --emerald-glow:     rgba(59, 130, 246, 0.22);
+      --text-main:        #0F172A;
+      --text-sub:         #475569;
+      --text-muted:       #64748B;
+      --text-inverse:     #FFFFFF;
+      --border:           #CBD5E1;
+      --border-focus:     #2563EB;
+      --input-bg:         #F8FAFC;
+      --card-shadow:      0 20px 60px rgba(37, 99, 235, 0.14), 0 4px 16px rgba(15, 23, 42, 0.08);
+      --danger:           #EF4444;
+      --danger-bg:        #FEF2F2;
+      --success:          #10B981;
+      --success-bg:       #ECFDF5;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* Ambient Gaming Glow Blobs */
+    .gaming-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .blob-1 {
+      position: absolute;
+      top: -10%;
+      left: -5%;
+      width: 550px;
+      height: 550px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--lime-glow) 0%, transparent 70%);
+      filter: blur(60px);
+      animation: floatSlow 14s ease-in-out infinite alternate;
+    }
+    .blob-2 {
+      position: absolute;
+      bottom: -15%;
+      right: -5%;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--emerald-glow) 0%, transparent 70%);
+      filter: blur(70px);
+      animation: floatSlow 18s ease-in-out infinite alternate-reverse;
+    }
+    .blob-grid {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(59, 130, 246, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+      background-size: 36px 36px;
+      opacity: 0.7;
+    }
+
+    @keyframes floatSlow {
+      0%   { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(50px, 40px) scale(1.08); }
+    }
+
+    /* Theme Toggle Button (Top Right) */
+    .top-actions {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-main);
+      font-family: var(--font);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      transition: all 0.25s ease;
+    }
+    .theme-btn:hover {
+      border-color: var(--lime);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--lime-glow);
+    }
+
+    /* ============================================================
+       MAIN SPLIT-SCREEN AUTHENTICATION BOX
+       ============================================================ */
+    .auth-wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1020px;
+    }
+
+    /* Mobile Switch Pill Bar (Visible only on mobile/tablet) */
+    .mobile-tab-bar {
+      display: none;
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 6px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+    .mobile-tab-bar button {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 999px;
+      font-family: var(--font);
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .mobile-tab-bar button.active {
+      background: linear-gradient(135deg, var(--primary), var(--lime));
+      color: #FFFFFF;
+      box-shadow: 0 4px 16px var(--lime-glow);
+    }
+
+    .auth-box {
+      background: var(--surface);
+      border-radius: var(--radius-container);
+      box-shadow: var(--card-shadow);
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-height: 660px;
+      border: 2px solid var(--border);
+      display: flex;
+    }
+
+    /* FORM CONTAINERS */
+    .form-pane {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      width: 50%;
+      padding: 36px 42px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      transition: all var(--speed) var(--bezier);
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--surface);
+      z-index: 2;
+    }
+    .form-pane > form {
+      margin: auto 0;
+      width: 100%;
+    }
+
+    /* Sign In on Left */
+    .sign-in-pane {
+      left: 0;
+      z-index: 2;
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Sign Up on Right */
+    .sign-up-pane {
+      left: 0;
+      opacity: 0;
+      z-index: 1;
+      transform: translateX(0);
+      pointer-events: none;
+    }
+
+    /* ACTIVE STATE (When user clicks Sign Up) */
+    .auth-box.right-panel-active .sign-in-pane {
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .auth-box.right-panel-active .sign-up-pane {
+      transform: translateX(100%);
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 5;
+    }
+
+    /* ============================================================
+       SLIDING OVERLAY CONTAINER (Right side on sign-in, slides left)
+       ============================================================ */
+    .overlay-wrapper {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 50%;
+      height: 100%;
+      overflow: hidden;
+      transition: transform var(--speed) var(--bezier);
+      z-index: 100;
+    }
+
+    .auth-box.right-panel-active .overlay-wrapper {
+      transform: translateX(-100%);
+    }
+
+    .overlay {
+      background: linear-gradient(135deg, #050816 0%, #0B1120 35%, #1D4ED8 72%, #3B82F6 100%);
+      color: #FFFFFF;
+      position: relative;
+      left: -100%;
+      height: 100%;
+      width: 200%;
+      transform: translateX(0);
+      transition: transform var(--speed) var(--bezier);
+      display: flex;
+    }
+
+    .auth-box.right-panel-active .overlay {
+      transform: translateX(50%);
+    }
+
+    .overlay-panel {
+      position: absolute;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 48px;
+      text-align: center;
+      height: 100%;
+      width: 50%;
+      transform: translateX(0);
+      transition: transform var(--speed) var(--bezier);
+    }
+
+    /* Shown when Sign Up is active -> invites to Sign In */
+    .overlay-left {
+      transform: translateX(-20%);
+    }
+    .auth-box.right-panel-active .overlay-left {
+      transform: translateX(0);
+    }
+
+    /* Shown when Sign In is active -> invites to Sign Up */
+    .overlay-right {
+      right: 0;
+      transform: translateX(0);
+    }
+    .auth-box.right-panel-active .overlay-right {
+      transform: translateX(20%);
+    }
+
+    /* 3D Gaming Mascot Visual Artwork */
+    .mascot-gaming-card {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.35) 0%, rgba(37, 99, 235, 0.2) 70%);
+      border: 2px solid rgba(96, 165, 250, 0.65);
+      box-shadow: 0 0 38px rgba(59, 130, 246, 0.45), inset 0 0 22px rgba(96, 165, 250, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+      position: relative;
+      animation: floatMascot 4s ease-in-out infinite alternate;
+    }
+    @keyframes floatMascot {
+      0%   { transform: translateY(0); }
+      100% { transform: translateY(-8px); }
+    }
+
+    .badge-hologram {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--lime-neon);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--lime-neon);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      margin-bottom: 14px;
+    }
+
+    .overlay-title {
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: #FFFFFF;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+    .overlay-desc {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: rgba(236, 253, 245, 0.9);
+      margin-bottom: 28px;
+      max-width: 320px;
+    }
+
+    .btn-ghost-gaming {
+      background: transparent;
+      border: 2px solid var(--lime-neon);
+      color: #FFFFFF;
+      padding: 13px 34px;
+      border-radius: var(--radius-btn);
+      font-family: var(--font);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.35);
+      transition: all 0.3s ease;
+    }
+    .btn-ghost-gaming:hover {
+      background: var(--lime-neon);
+      color: #050816;
+      box-shadow: 0 0 35px rgba(96, 165, 250, 0.65);
+      transform: translateY(-2px);
+    }
+
+    /* ============================================================
+       FORM TYPOGRAPHY & INPUT CONTROLS
+       ============================================================ */
+    .form-header {
+      margin-bottom: 24px;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .form-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .form-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .input-group {
+      margin-bottom: 16px;
+      position: relative;
+      min-width: 0;
+    }
+    .input-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+    .input-field-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--primary);
+      font-size: 1rem;
+      pointer-events: none;
+    }
+    .form-control {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 14px 12px 42px;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-input);
+      font-family: var(--font);
+      font-size: 0.9rem;
+      color: var(--text-main);
+      transition: all 0.22s ease;
+    }
+    .input-field-wrap:has(.toggle-pwd-btn) .form-control,
+    .form-control.has-toggle {
+      padding-right: 44px;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      background: var(--surface);
+      box-shadow: 0 0 0 3.5px var(--lime-glow);
+    }
+    .toggle-pwd-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.05rem;
+      transition: color 0.2s, background 0.2s;
+    }
+    .toggle-pwd-btn:hover {
+      color: var(--primary);
+      background: rgba(59, 130, 246, 0.12);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .form-extra {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 0.82rem;
+    }
+    .remember-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .forgot-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      transition: color 0.2s;
+    }
+    .forgot-link:hover {
+      color: var(--lime);
+      text-decoration: underline;
+    }
+
+    /* Primary Gaming Action Button */
+    .btn-submit-gaming {
+      width: 100%;
+      padding: 14px 20px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 50%, var(--lime) 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-btn);
+      font-family: var(--font);
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px var(--lime-glow);
+      transition: all 0.25s ease;
+    }
+    .btn-submit-gaming:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px var(--lime-glow);
+      filter: brightness(1.05);
+    }
+    .btn-submit-gaming:active {
+      transform: translateY(0);
+    }
+
+    /* Social Login Icons */
+    .social-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0 14px 0;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .social-divider::before,
+    .social-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .social-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+    }
+    .social-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+    .social-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 14px var(--lime-glow);
+    }
+
+    /* Inline Validation Feedback */
+    .form-feedback {
+      display: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--danger);
+      margin-top: 5px;
+    }
+    @keyframes formErrorShake {
+      0%, 100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    .is-invalid {
+      border-color: var(--danger) !important;
+      background: var(--danger-bg) !important;
+      animation: formErrorShake 360ms ease;
+    }
+    .is-invalid ~ .form-feedback {
+      display: block;
+    }
+
+    /* Toast Notification Container */
+    #toastContainer {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast-msg {
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      border: 1.5px solid var(--border);
+      padding: 12px 24px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      animation: toastSlide 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .toast-msg.success { border-color: var(--success); color: var(--success); }
+    .toast-msg.error   { border-color: var(--danger); color: var(--danger); }
+    .toast-msg.info    { border-color: var(--primary); color: var(--primary); }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ============================================================
+       RESPONSIVE DESIGN (Tablets & Mobile)
+       ============================================================ */
+    @media (max-width: 820px) {
+      body { padding-top: 74px; }
+      .top-actions { top: 14px; right: 16px; }
+      .mobile-tab-bar { display: flex; }
+      .auth-box {
+        min-height: auto;
+        flex-direction: column;
+      }
+      .overlay-wrapper { display: none; }
+      .form-pane {
+        position: static;
+        width: 100%;
+        padding: 32px 24px;
+        transform: none !important;
+        opacity: 1 !important;
+      }
+      .sign-in-pane { display: block; }
+      .sign-up-pane { display: none; }
+      .auth-box.mobile-register .sign-in-pane { display: none; }
+      .auth-box.mobile-register .sign-up-pane { display: block; pointer-events: auto; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Blobs -->
+  <div class="gaming-ambient">
+    <div class="blob-1"></div>
+    <div class="blob-2"></div>
+    <div class="blob-grid"></div>
+  </div>
+
+  <!-- Top Actions Bar -->
+  <div class="top-actions">
+    <button class="theme-btn" id="themeToggle" title="Toggle Light / Dark Mode">
+      <i class="bi bi-moon-fill" id="themeIcon"></i>
+      <span id="themeLabel">Dark</span>
+    </button>
+  </div>
+
+  <div id="toastContainer"></div>
+
+  <!-- Centered Split-Screen Auth Shell -->
+  <div class="auth-wrapper">
+
+    <!-- Mobile Switcher -->
+    <div class="mobile-tab-bar" id="mobileTabBar">
+      <button class="active" id="btnTabSignIn" onclick="switchToSignIn()">Sign In</button>
+      <button id="btnTabSignUp" onclick="switchToSignUp()">Create Account</button>
+    </div>
+
+    <div class="auth-box holo-border" id="authBox">
+
+      <!-- ======================================================
+           1. SIGN IN FORM (LEFT ON DESKTOP)
+           ====================================================== -->
+      <div class="form-pane sign-in-pane" id="signInPane">
+        <form id="loginForm" autocomplete="on">
+          <div class="form-header">
+            <div class="brand-pill">
+              <i class="bi bi-shield-check"></i> Intelligent Exam Planner
+            </div>
+            <h2 class="form-title">Welcome Back 🎮</h2>
+            <p class="form-subtitle">Enter your credentials to access your AI study dashboard.</p>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="loginIdentifier">Email or Username</label>
+            <div class="input-field-wrap">
+              <i class="bi bi-person input-icon"></i>
+              <input type="text" id="loginIdentifier" class="form-control" placeholder="name@domain.com or gamer_id" required />
+            </div>
+            <div class="form-feedback" id="loginIdFeedback">Please enter a valid email or username.</div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="loginPassword">Password</label>
+            <div class="input-field-wrap">
+              <i class="bi bi-lock input-icon"></i>
+              <input type="password" id="loginPassword" class="form-control has-toggle" placeholder="Enter your secret password" required />
+              <button type="button" class="toggle-pwd-btn" onclick="togglePasswordVisibility('loginPassword', this)">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+            <div class="form-feedback" id="loginPwdFeedback">Password is required.</div>
+          </div>
+
+          <div class="form-extra">
+            <label class="remember-check">
+              <input type="checkbox" id="rememberMe" checked />
+              <span>Remember me</span>
+            </label>
+            <a href="#" class="forgot-link" onclick="handleForgotPassword(event)">Forgot Password?</a>
+          </div>
+
+          <button type="submit" class="btn-submit-gaming" id="loginSubmitBtn">
+            <span>Sign In to Dashboard</span>
+            <i class="bi bi-arrow-right-circle-fill"></i>
+          </button>
+
+          <div class="social-divider">Or continue with</div>
+
+          <div class="social-buttons">
+            <button type="button" class="social-btn" title="Google Sign In" onclick="handleSocialAuth('Google')">
+              <i class="bi bi-google"></i>
+            </button>
+            <button type="button" class="social-btn" title="GitHub Sign In" onclick="handleSocialAuth('GitHub')">
+              <i class="bi bi-github"></i>
+            </button>
+            <button type="button" class="social-btn" title="Discord Sign In" onclick="handleSocialAuth('Discord')">
+              <i class="bi bi-discord"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ======================================================
+           2. SIGN UP FORM (RIGHT ON DESKTOP)
+           ====================================================== -->
+      <div class="form-pane sign-up-pane" id="signUpPane">
+        <form id="registerForm" autocomplete="on">
+          <div class="form-header">
+            <div class="brand-pill">
+              <i class="bi bi-controller"></i> Create Player Profile
+            </div>
+            <h2 class="form-title">Join the Squad 🚀</h2>
+            <p class="form-subtitle">Create your account to start AI exam prep and group study.</p>
+          </div>
+
+          <div class="form-row">
+            <div class="input-group">
+              <label class="input-label" for="regFirstName">First Name</label>
+              <div class="input-field-wrap">
+                <i class="bi bi-person input-icon"></i>
+                <input type="text" id="regFirstName" class="form-control" placeholder="Alex" required />
+              </div>
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="regLastName">Last Name</label>
+              <div class="input-field-wrap">
+                <i class="bi bi-person input-icon"></i>
+                <input type="text" id="regLastName" class="form-control" placeholder="Hunter" required />
+              </div>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="regUsername">Username</label>
+            <div class="input-field-wrap">
+              <i class="bi bi-controller input-icon"></i>
+              <input type="text" id="regUsername" class="form-control" placeholder="cyber_coder99" required />
+            </div>
+            <div class="form-feedback" id="regUserFeedback">Username must be at least 3 characters.</div>
+          </div>
+
+          <div class="input-group">
+            <label class="input-label" for="regEmail">Email Address</label>
+            <div class="input-field-wrap">
+              <i class="bi bi-envelope input-icon"></i>
+              <input type="email" id="regEmail" class="form-control" placeholder="alex@university.edu" required />
+            </div>
+            <div class="form-feedback" id="regEmailFeedback">Enter a valid university or personal email.</div>
+          </div>
+
+          <div class="form-row">
+            <div class="input-group">
+              <label class="input-label" for="regPassword">Password</label>
+              <div class="input-field-wrap">
+                <i class="bi bi-lock input-icon"></i>
+                <input type="password" id="regPassword" class="form-control has-toggle" placeholder="Min 6 characters" required />
+                <button type="button" class="toggle-pwd-btn" onclick="togglePasswordVisibility('regPassword', this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div class="form-feedback" id="regPwdFeedback">At least 6 characters required.</div>
+            </div>
+            <div class="input-group">
+              <label class="input-label" for="regConfirmPassword">Confirm</label>
+              <div class="input-field-wrap">
+                <i class="bi bi-shield-lock input-icon"></i>
+                <input type="password" id="regConfirmPassword" class="form-control has-toggle" placeholder="Repeat password" required />
+                <button type="button" class="toggle-pwd-btn" onclick="togglePasswordVisibility('regConfirmPassword', this)">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+              <div class="form-feedback" id="regConfirmFeedback">Passwords must match.</div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-submit-gaming" id="registerSubmitBtn" style="margin-top: 4px;">
+            <span>Create Account &amp; Start</span>
+            <i class="bi bi-stars"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- ======================================================
+           3. SLIDING PROMOTIONAL OVERLAY (GAMING THEME)
+           ====================================================== -->
+      <div class="overlay-wrapper">
+        <div class="overlay">
+
+          <!-- Left Overlay Panel (Shown when on Register page -> invites back to Login) -->
+          <div class="overlay-panel overlay-left">
+            <div class="mascot-gaming-card orbital-ring">
+              <!-- SVG 3D Gaming Mascot -->
+              <svg width="110" height="110" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Glowing Headset -->
+                <path d="M22 48 C22 28, 78 28, 78 48" stroke="#60A5FA" stroke-width="6" stroke-linecap="round"/>
+                <!-- Head -->
+                <circle cx="50" cy="50" r="24" fill="#F8FAFC" stroke="#3B82F6" stroke-width="2"/>
+                <!-- Gaming Glasses / Visor -->
+                <rect x="34" y="44" width="32" height="11" rx="4" fill="#0B1120"/>
+                <rect x="36" y="46" width="12" height="7" rx="2" fill="#60A5FA" opacity="0.95"/>
+                <rect x="52" y="46" width="12" height="7" rx="2" fill="#60A5FA" opacity="0.95"/>
+                <!-- Cheerful Smile -->
+                <path d="M42 61 Q50 67 58 61" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- Headset Earcups -->
+                <rect x="18" y="43" width="8" height="16" rx="4" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                <rect x="74" y="43" width="8" height="16" rx="4" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                <!-- Mic Boom -->
+                <path d="M24 55 Q28 66 38 66" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="39" cy="66" r="2.5" fill="#93C5FD"/>
+                <!-- Hoodie Body -->
+                <path d="M28 78 Q50 72 72 78 L80 100 L20 100 Z" fill="#0B1120"/>
+                <path d="M46 76 L50 88 L54 76" stroke="#60A5FA" stroke-width="2"/>
+              </svg>
+            </div>
+            <div class="badge-hologram"><i class="bi bi-controller"></i> LEVEL UP YOUR STUDY</div>
+            <h2 class="overlay-title">Already a Member?</h2>
+            <p class="overlay-desc">Sign in to sync your study timetables, practice past questions, and join your group discussions.</p>
+            <button class="btn-ghost-gaming" onclick="switchToSignIn()">Sign In</button>
+          </div>
+
+          <!-- Right Overlay Panel (Shown when on Login page -> invites to Register) -->
+          <div class="overlay-panel overlay-right">
+            <div class="mascot-gaming-card orbital-ring">
+              <!-- SVG 3D Gaming Mascot in Hero Mode -->
+              <svg width="110" height="110" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Neon Aura -->
+                <circle cx="50" cy="50" r="42" stroke="#60A5FA" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <!-- Headset -->
+                <path d="M22 48 C22 26, 78 26, 78 48" stroke="#93C5FD" stroke-width="6" stroke-linecap="round"/>
+                <!-- Head -->
+                <circle cx="50" cy="50" r="24" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+                <!-- VR / Hologram Visor -->
+                <path d="M32 43 H68 V55 H32 Z" fill="#0B1120" rx="3"/>
+                <line x1="36" y1="49" x2="64" y2="49" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"/>
+                <!-- Confident Grin -->
+                <path d="M42 61 Q50 67 58 61" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- Neon Headset Cups -->
+                <rect x="18" y="42" width="8" height="18" rx="4" fill="#60A5FA" stroke="#FFFFFF" stroke-width="1.5"/>
+                <rect x="74" y="42" width="8" height="18" rx="4" fill="#60A5FA" stroke="#FFFFFF" stroke-width="1.5"/>
+                <!-- Mic -->
+                <path d="M24 55 Q28 67 40 67" stroke="#93C5FD" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="41" cy="67" r="2.5" fill="#FFFFFF"/>
+                <!-- Gaming Hoodie -->
+                <path d="M26 77 Q50 71 74 77 L82 100 L18 100 Z" fill="#1D4ED8"/>
+                <path d="M42 75 L50 90 L58 75" fill="#60A5FA"/>
+              </svg>
+            </div>
+            <div class="badge-hologram"><i class="bi bi-award-fill"></i> SMART EXAM PLANNER</div>
+            <h2 class="overlay-title">New Player in Town?</h2>
+            <p class="overlay-desc">Upload your syllabus PDF for instant topic extraction, conquer exams with PYQ analytics, and study together!</p>
+            <button class="btn-ghost-gaming" onclick="switchToSignUp()">Create Account</button>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script>
+    /* ============================================================
+       THEME & SLIDING CONTROLLER
+       ============================================================ */
+    const authBox = document.getElementById('authBox');
+    const themeBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    // 1. Theme Toggle (managed via api.js universal controller)
+    const savedTheme = typeof getStoredTheme === 'function' ? getStoredTheme() : (localStorage.getItem('examplanner_theme') || 'dark');
+    if (typeof applyAppTheme === 'function') {
+      applyAppTheme(savedTheme);
+    } else {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+    }
+    if (themeBtn) {
+      themeBtn.dataset.themeBound = 'true';
+      themeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (typeof toggleAppTheme === 'function') {
+          toggleAppTheme();
+        } else {
+          const current = document.documentElement.getAttribute('data-theme') || 'dark';
+          const next = current === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('examplanner_theme', next);
+        }
+      });
+    }
+
+    // 2. Sliding State Transitions
+    function switchToSignUp() {
+      authBox.classList.add('right-panel-active');
+      authBox.classList.add('mobile-register');
+      document.getElementById('btnTabSignUp')?.classList.add('active');
+      document.getElementById('btnTabSignIn')?.classList.remove('active');
+      history.replaceState(null, '', '?panel=register');
+    }
+
+    function switchToSignIn() {
+      authBox.classList.remove('right-panel-active');
+      authBox.classList.remove('mobile-register');
+      document.getElementById('btnTabSignIn')?.classList.add('active');
+      document.getElementById('btnTabSignUp')?.classList.remove('active');
+      history.replaceState(null, '', '?panel=signin');
+    }
+
+    // Check URL query parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('panel') === 'register' || window.location.hash === '#register') {
+      switchToSignUp();
+    }
+
+    // 3. Password Visibility Toggle
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPwd = input.type === 'password';
+      input.type = isPwd ? 'text' : 'password';
+      const icon = btn.querySelector('i');
+      if (icon) {
+        icon.className = isPwd ? 'bi bi-eye-slash' : 'bi bi-eye';
+      }
+    }
+
+    // 4. Toast Notification Helper
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = `toast-msg ${type}`;
+      const iconCls = type === 'success' ? 'bi-check-circle-fill' : (type === 'error' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill');
+      const iconEl = document.createElement('i');
+      iconEl.className = `bi ${iconCls}`;
+      const textEl = document.createElement('span');
+      const rawMsg = String(message || '');
+      textEl.textContent = rawMsg.trim().startsWith('<')
+        ? 'Backend server unreachable from static hosting. Run Flask locally or configure API proxy.'
+        : rawMsg;
+      toast.appendChild(iconEl);
+      toast.appendChild(textEl);
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    async function handleForgotPassword(e) {
+      e.preventDefault();
+      const email = prompt('Enter your registered email address to reset your password:');
+      if (!email || !email.trim()) return;
+      
+      showToast('Processing password reset request...', 'info');
+      const res = await apiPost('/api/forgot-password', { email: email.trim() });
+      if (res.ok) {
+        showToast(res.data?.message || 'Password reset instructions sent!', 'success');
+        const wantsResetNow = confirm('Password reset requested. Would you like to set your new password now?');
+        if (wantsResetNow) {
+          const newPass = prompt('Enter your new password (at least 6 characters):');
+          if (newPass && newPass.length >= 6) {
+            const resetRes = await apiPost('/api/reset-password', { email: email.trim(), new_password: newPass });
+            if (resetRes.ok) {
+              showToast('Password updated successfully! You can now log in.', 'success');
+            } else {
+              showToast(resetRes.data?.message || 'Password reset failed.', 'error');
+            }
+          } else if (newPass) {
+            showToast('Password must be at least 6 characters.', 'warning');
+          }
+        }
+      } else {
+        showToast(res.data?.message || 'Password reset request failed.', 'error');
+      }
+    }
+
+    function handleSocialAuth(provider) {
+      showToast(`Redirecting to ${provider} authentication...`, 'info');
+    }
+
+    // 5. Form Submissions & Backend Connectivity
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const idInput = document.getElementById('loginIdentifier');
+        const pwdInput = document.getElementById('loginPassword');
+        const submitBtn = document.getElementById('loginSubmitBtn');
+
+        const identifier = idInput.value.trim();
+        const password = pwdInput.value;
+
+        idInput.classList.remove('is-invalid');
+        pwdInput.classList.remove('is-invalid');
+
+        if (!identifier) {
+          idInput.classList.add('is-invalid');
+          return;
+        }
+        if (!password) {
+          pwdInput.classList.add('is-invalid');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Signing In...';
+
+        const res = await apiPost('/api/login', {
+          email: identifier,
+          username: identifier,
+          password: password
+        });
+
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Sign In to Dashboard</span> <i class="bi bi-arrow-right-circle-fill"></i>';
+
+        if (res.ok && res.data.user) {
+          saveUser(res.data.user, res.data.token);
+          showToast('Sign in successful! Entering dashboard...', 'success');
+          if (window.MotionEngine) {
+            window.MotionEngine.burstConfetti({ particleCount: 46, originY: 0.55 });
+            window.MotionEngine.startRouteBeam();
+          }
+          setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+        } else {
+          showToast(res.data.message || 'Invalid email/username or password', 'error');
+        }
+      });
+    }
+
+    const registerForm = document.getElementById('registerForm');
+    if (registerForm) {
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const firstName = document.getElementById('regFirstName').value.trim();
+        const lastName = document.getElementById('regLastName').value.trim();
+        const username = document.getElementById('regUsername').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const confirmPassword = document.getElementById('regConfirmPassword').value;
+        const submitBtn = document.getElementById('registerSubmitBtn');
+
+        // Validation
+        let valid = true;
+        const userInput = document.getElementById('regUsername');
+        const emailInput = document.getElementById('regEmail');
+        const pwdInput = document.getElementById('regPassword');
+        const confirmInput = document.getElementById('regConfirmPassword');
+
+        userInput.classList.remove('is-invalid');
+        emailInput.classList.remove('is-invalid');
+        pwdInput.classList.remove('is-invalid');
+        confirmInput.classList.remove('is-invalid');
+
+        if (username.length < 3) {
+          userInput.classList.add('is-invalid');
+          valid = false;
+        }
+        if (!email.includes('@') || !email.includes('.')) {
+          emailInput.classList.add('is-invalid');
+          valid = false;
+        }
+        if (password.length < 6) {
+          pwdInput.classList.add('is-invalid');
+          valid = false;
+        }
+        if (password !== confirmPassword) {
+          confirmInput.classList.add('is-invalid');
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Creating Account...';
+
+        const res = await apiPost('/api/register', {
+          first_name: firstName,
+          last_name: lastName,
+          username: username,
+          name: `${firstName} ${lastName}`.trim() || username,
+          email: email,
+          password: password
+        });
+
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>Create Account &amp; Start</span> <i class="bi bi-stars"></i>';
+
+        if (res.ok) {
+          showToast('Account created successfully! Please sign in.', 'success');
+          // Switch to sign in panel
+          switchToSignIn();
+          document.getElementById('loginIdentifier').value = username || email;
+        } else {
+          showToast(res.data.message || 'Registration failed. Please try again.', 'error');
+        }
+      });
+    }
+
+    // If user is already authenticated with valid token, redirect to dashboard
+    const existingUser = getUser();
+    const token = localStorage.getItem('examplanner_token');
+    if (existingUser && token && token !== 'null' && token !== 'undefined' && token.trim() !== '') {
+      if (!urlParams.has('logout') && !urlParams.has('expired')) {
+        window.location.href = 'dashboard.html';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+/* ============================================================
+   Dashboard-specific Styles — Electric Blue + Black Dark Theme
+   Used by dashboard.html, study-groups.html and analytics.html
+   ============================================================ */
+
+/* ---------- Dashboard Grid ---------- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+}
+
+.dashboard-grid-full {
+    grid-column: 1 / -1;
+}
+
+/* ---------- Chart Container ---------- */
+.chart-container {
+    position: relative;
+    width: 100%;
+    min-height: 280px;
+    padding: 10px;
+}
+.chart-container canvas {
+    max-width: 100%;
+}
+
+/* ---------- Progress Bar (Blue Gradient) ---------- */
+.progress-bar-custom {
+    width: 100%;
+    height: 8px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1D4ED8, #2563EB, #3B82F6, #60A5FA);
+    border-radius: 999px;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
+    transition: width 0.6s ease;
+}
+.progress-bar-fill.green  { background: linear-gradient(90deg, #059669, #34D399); }
+.progress-bar-fill.blue   { background: linear-gradient(90deg, #2563EB, #60A5FA); }
+.progress-bar-fill.orange { background: linear-gradient(90deg, #D97706, #FBBF24); }
+.progress-bar-fill.red    { background: linear-gradient(90deg, #DC2626, #F87171); }
+
+/* ---------- Countdown / Exam Card ---------- */
+.exam-countdown-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+.exam-countdown-row:last-child {
+    border-bottom: none;
+}
+.countdown-days {
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-bg);
+    color: var(--primary-light);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    font-weight: 700;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.countdown-days.urgent {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: rgba(239, 68, 68, 0.3);
+}
+.countdown-details h4 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+.countdown-details p {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* ---------- Session / Schedule Item ---------- */
+.session-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+.session-item:last-child {
+    border-bottom: none;
+}
+.session-number {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--primary-bg);
+    color: var(--primary-light);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    font-weight: 600;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.session-info h5 {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+.session-info p {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+/* ---------- Priority Cards ---------- */
+.priority-high   { border-left: 4px solid var(--danger) !important;  }
+.priority-medium { border-left: 4px solid var(--warning) !important; }
+.priority-low    { border-left: 4px solid var(--accent) !important; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991.98px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    .stat-card {
+        padding: 16px;
+    }
+    .stat-icon {
+        width: 40px;
+        height: 40px;
+        font-size: 1.1rem;
+    }
+    .stat-info h3 {
+        font-size: 1.2rem;
+    }
+}

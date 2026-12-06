@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semester Planner — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="ai-assistant.html" class="nav-link"><span>🤖</span> AI Chatbot</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link active"><span>🗓️</span> Semester Planner</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title">Semester Planner 🗓️</div>
+            <div class="page-breadcrumb">Organize subjects by academic term and schedule long-range goals</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Header Action Card -->
+        <div class="card mb-6">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+              <div class="card-title">Academic Terms & Semester Organization</div>
+              <div class="card-subtitle">Group your courses by semester to maintain structured progress tracking</div>
+            </div>
+            <button class="btn btn-primary" onclick="openAddSemesterModal()">
+              <i class="bi bi-calendar-plus"></i> Add New Semester
+            </button>
+          </div>
+        </div>
+
+        <!-- Semester List Grid -->
+        <div class="grid-2 mb-6" id="semestersGrid">
+          <div class="loading-state" style="grid-column:1/-1;"><div class="spinner spinner-lg"></div><span>Loading semesters...</span></div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state card" id="semesterEmptyState" style="display:none;">
+          <div class="empty-state-mascot">🗓️</div>
+          <div class="empty-state-title">No semesters configured yet!</div>
+          <div class="empty-state-desc">Create your current academic semester to organize subjects and track term milestones.</div>
+          <button class="btn btn-primary mt-4" onclick="openAddSemesterModal()">
+            <i class="bi bi-calendar-plus"></i> Add First Semester
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Semester Modal -->
+  <div class="modal-overlay" id="addSemesterModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title"><i class="bi bi-calendar-plus text-green"></i> Add Academic Semester</span>
+        <button class="modal-close" onclick="closeModal('addSemesterModal')">&times;</button>
+      </div>
+      <form id="addSemesterForm" onsubmit="submitAddSemester(event)">
+        <div class="modal-body">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Semester Number <span style="color:var(--danger)">*</span></label>
+              <input type="number" class="form-control" id="semNumber" min="1" max="12" placeholder="e.g. 5" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Academic Year</label>
+              <input type="text" class="form-control" id="semYear" placeholder="e.g. 2026-2027">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Start Date</label>
+              <input type="date" class="form-control" id="semStart">
+            </div>
+            <div class="form-group">
+              <label class="form-label">End Date</label>
+              <input type="date" class="form-control" id="semEnd">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('addSemesterModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveSemesterBtn"><i class="bi bi-check2"></i> Create Semester</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign Subjects Modal -->
+  <div class="modal-overlay" id="assignSubjectsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="assignModalTitle"><i class="bi bi-book text-green"></i> Assign Subjects to Semester</span>
+        <button class="modal-close" onclick="closeModal('assignSubjectsModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;">Select the courses enrolled in this semester:</p>
+        <div id="subjectChecklistContainer" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('assignSubjectsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/semester.js"></script>
+</body>
+</html>

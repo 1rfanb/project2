@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Study Planner & Timetable — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="ai-assistant.html" class="nav-link"><span>🤖</span> AI Chatbot</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link active"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title">AI Study Planner 🧠</div>
+            <div class="page-breadcrumb">Smart 50-minute blocks, balanced 7-day curriculum, and spaced revision</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+
+        <!-- Hero Motivational Mascot Banner -->
+        <div class="card mb-6" style="background: linear-gradient(135deg, rgba(11,17,32,0.95), rgba(37,99,235,0.22)); border: 1px solid rgba(59,130,246,0.35); box-shadow: 0 8px 28px rgba(0,0,0,0.45), 0 0 22px rgba(37,99,235,0.16); overflow: hidden; position: relative;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding: 12px 10px;">
+            <div style="max-width: 680px;">
+              <span class="badge badge-green mb-2"><i class="bi bi-stars"></i> Intelligent Timetable Engine</span>
+              <h2 style="font-size: 1.45rem; font-weight: 800; color: var(--text-primary); margin: 6px 0;">
+                Focus on high-yield mastery today ⚡
+              </h2>
+              <p style="font-size: 0.88rem; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+                Our intelligent algorithm allocates 50-minute high-focus pomodoro sessions with 10-minute cognitive rests, dynamically adjusting for exam proximity and weak topic mastery.
+              </p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+              <button class="btn btn-secondary" onclick="document.querySelector('.tab-btn[data-target=\'sessionLogTab\']').click()">
+                <i class="bi bi-stopwatch"></i> Log Study Session
+              </button>
+              <button class="btn btn-primary" onclick="document.querySelector('.tab-btn[data-target=\'customPlanTab\']').click()">
+                <i class="bi bi-sliders"></i> Custom Schedule
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="nav-tabs-custom">
+          <button class="tab-btn active" data-target="autoPlanTab">
+            <i class="bi bi-magic"></i> Today's Schedule
+          </button>
+          <button class="tab-btn" data-target="weeklyPlanTab">
+            <i class="bi bi-calendar-week"></i> 7-Day Weekly Plan
+          </button>
+          <button class="tab-btn" data-target="revisionTab">
+            <i class="bi bi-arrow-repeat"></i> Spaced Repetition Revision
+          </button>
+          <button class="tab-btn" data-target="sessionLogTab">
+            <i class="bi bi-stopwatch"></i> Log Session &amp; Streak
+          </button>
+          <button class="tab-btn" data-target="customPlanTab">
+            <i class="bi bi-sliders"></i> Custom Duration Builder
+          </button>
+        </div>
+
+        <!-- TAB 1: Automatic Daily Plan Panel -->
+        <div id="autoPlanTab" class="tab-content-panel active">
+          <div id="autoPlanContainer">
+            <div class="loading-placeholder">
+              <div class="spinner"></div>
+              <p>Calculating recommended daily study schedule...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 7-Day Weekly Plan Panel -->
+        <div id="weeklyPlanTab" class="tab-content-panel">
+          <div id="weeklyPlanContainer">
+            <div class="loading-placeholder">
+              <div class="spinner"></div>
+              <p>Generating 7-day balanced weekly schedule...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Revision Schedule Panel -->
+        <div id="revisionTab" class="tab-content-panel">
+          <div id="revisionContainer">
+            <div class="loading-placeholder">
+              <div class="spinner"></div>
+              <p>Calculating spaced repetition revision queue...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: Log Session & Planned vs Actual Panel -->
+        <div id="sessionLogTab" class="tab-content-panel">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 20px;">
+            <!-- Logger Card -->
+            <div class="card">
+              <div class="card-header" style="border-bottom: 1px solid var(--divider); padding-bottom: 14px; margin-bottom: 16px;">
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                  <i class="bi bi-stopwatch text-primary"></i>
+                  Record Completed Study Session
+                </h3>
+              </div>
+              <div class="card-body">
+                <form id="logSessionForm">
+                  <div class="form-group mb-4">
+                    <label class="form-label-custom" for="logTopicSelect">Select Completed Topic *</label>
+                    <select id="logTopicSelect" class="form-input" required>
+                      <option value="">Loading topics...</option>
+                    </select>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                    <div>
+                      <label class="form-label-custom" for="plannedMinutesInput">Planned Minutes</label>
+                      <input type="number" id="plannedMinutesInput" class="form-input" value="50" min="10" max="360" required />
+                    </div>
+                    <div>
+                      <label class="form-label-custom" for="actualMinutesInput">Actual Minutes Spent *</label>
+                      <input type="number" id="actualMinutesInput" class="form-input" value="50" min="5" max="360" required />
+                    </div>
+                  </div>
+                  <div class="form-group mb-4">
+                    <label class="form-label-custom" for="sessionStatusSelect">Session Outcome</label>
+                    <select id="sessionStatusSelect" class="form-input">
+                      <option value="completed">Completed Successfully</option>
+                      <option value="in_progress">Partially Studied (In Progress)</option>
+                      <option value="missed">Interrupted / Missed</option>
+                    </select>
+                  </div>
+                  <div class="form-group mb-5">
+                    <label class="form-label-custom" for="sessionNotesInput">Session Notes / Insights</label>
+                    <textarea id="sessionNotesInput" class="form-input" rows="3" placeholder="e.g. Mastered Big-O proofs, need quick review on Master Theorem."></textarea>
+                  </div>
+                  <button type="submit" class="btn-primary-custom" style="width: 100%; padding: 12px;">
+                    <i class="bi bi-check2-circle"></i> Save Session &amp; Update Streak
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Summary & Streak Card -->
+            <div class="card">
+              <div class="card-header" style="border-bottom: 1px solid var(--divider); padding-bottom: 14px; margin-bottom: 16px;">
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                  <i class="bi bi-fire" style="color: #EF4444;"></i>
+                  Study Consistency &amp; Planned vs. Actual
+                </h3>
+              </div>
+              <div class="card-body" id="sessionSummaryContainer">
+                <div class="loading-placeholder">
+                  <div class="spinner"></div>
+                  <p>Loading session statistics...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: Custom Plan Builder Panel -->
+        <div id="customPlanTab" class="tab-content-panel">
+          <div class="card mb-6">
+            <div class="card-header" style="border-bottom: 1px solid var(--divider); padding-bottom: 14px; margin-bottom: 18px;">
+              <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-sliders text-primary"></i> Custom Study Schedule Configuration
+              </h3>
+            </div>
+            <div class="card-body">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                <div>
+                  <label class="form-label-custom" for="customDailyMinutes">Daily Study Limit (Minutes)</label>
+                  <input type="number" id="customDailyMinutes" class="form-input" value="180" min="30" max="1440" step="15">
+                </div>
+                <div>
+                  <label class="form-label-custom" for="customBreakMinutes">Break Duration Between Sessions (Minutes)</label>
+                  <input type="number" id="customBreakMinutes" class="form-input" value="10" min="0" max="60" step="5">
+                </div>
+                <div>
+                  <label class="form-label-custom" for="customSubjectSelect">Select Target Subject</label>
+                  <select id="customSubjectSelect" class="form-input">
+                    <option value="">Loading subjects...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-bottom: 20px;">
+                <label class="form-label-custom">Allocate Minutes to Unfinished Topics:</label>
+                <div id="customTopicsContainer" style="min-height: 80px;">
+                  <p class="text-muted" style="font-size: 0.85rem; padding: 14px; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-md);">
+                    Select a subject above to allocate study minutes to its unfinished topics.
+                  </p>
+                </div>
+              </div>
+
+              <button id="btnGenerateCustomPlan" class="btn-primary-custom" style="width: 100%; padding: 12px;">
+                <i class="bi bi-save"></i> Generate &amp; Save Plan to History
+              </button>
+            </div>
+          </div>
+
+          <div id="customPlanResultsContainer" style="display: none;"></div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/planner.js"></script>
+  <script>
+    // Theme toggle handler
+    const themeBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    function updateThemeUI(theme) {
+      if (!themeBtn) return;
+      if (theme === 'dark') {
+        themeIcon.className = 'bi bi-sun-fill';
+        themeLabel.textContent = 'Light';
+      } else {
+        themeIcon.className = 'bi bi-moon-fill';
+        themeLabel.textContent = 'Dark';
+      }
+    }
+    updateThemeUI(document.documentElement.getAttribute('data-theme'));
+
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('examplanner_theme', next);
+        updateThemeUI(next);
+      });
+    }
+
+    // Populate user initials in sidebar
+    const u = getUser();
+    if (u) {
+      const g = document.getElementById('userGreeting');
+      if (g) g.textContent = u.full_name || u.username;
+      const av = document.getElementById('userAvatarInitials');
+      if (av) av.textContent = (u.full_name || u.username || 'S').charAt(0).toUpperCase();
+    }
+  </script>
+</body>
+</html>

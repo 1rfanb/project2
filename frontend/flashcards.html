@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spaced Repetition Flashcards — Intelligent Exam Planner</title>
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    /* 3D Flashcard Flipping Animation */
+    .flashcard-wrapper {
+      perspective: 1000px;
+      width: 100%;
+      max-width: 650px;
+      height: 380px;
+      margin: 0 auto 24px auto;
+      cursor: pointer;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-wrapper.flipped .flashcard-inner {
+      transform: rotateY(180deg);
+    }
+    .flashcard-front, .flashcard-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 24px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(135deg, #0B1120 0%, #1E3A8A 100%);
+      border-color: #3B82F6;
+      color: #F8FAFC;
+    }
+    [data-theme="light"] .flashcard-back {
+      background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+      border-color: #3B82F6;
+      color: #0F172A;
+    }
+    .rating-btn {
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.85rem;
+      flex: 1;
+      transition: transform 0.15s;
+    }
+    .rating-btn:hover { transform: translateY(-2px); }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-layout">
+    <main class="main-content" style="max-width: 1100px; margin: 0 auto; padding: 30px 20px;">
+      
+      <!-- Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:16px;">
+        <div>
+          <a href="dashboard.html" style="text-decoration:none; color:var(--text-muted); font-size:0.875rem; display:inline-flex; align-items:center; gap:6px; margin-bottom:6px;">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+          </a>
+          <h1 style="font-size:1.8rem; font-weight:800; margin:0;">
+            🗂️ Spaced Repetition Flashcards
+          </h1>
+          <p style="color:var(--text-muted); margin:4px 0 0 0;">
+            SuperMemo SM-2 algorithm calculates personalized review intervals based on your active recall.
+          </p>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center;">
+          <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+            <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+            <span id="themeLabel">Dark</span>
+          </button>
+          <button class="btn btn-primary" onclick="openCreateSetModal()">
+            <i class="bi bi-folder-plus"></i> New Flashcard Collection
+          </button>
+        </div>
+      </div>
+
+      <!-- View 1: Sets List -->
+      <div id="setsView">
+        <div id="setsContainer" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:20px;">
+          <div style="text-align:center; padding:40px; color:var(--text-muted); grid-column:1/-1;">
+            <i class="bi bi-hourglass-split spin" style="font-size:1.6rem; display:block; margin-bottom:10px;"></i>
+            Loading flashcard collections...
+          </div>
+        </div>
+      </div>
+
+      <!-- View 2: Active Review Session -->
+      <div id="studyView" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <button class="btn btn-secondary" onclick="exitReviewSession()" style="font-size:0.85rem;">
+            <i class="bi bi-arrow-left"></i> Exit Review
+          </button>
+          <div id="studyProgressText" style="font-weight:700; font-size:0.9rem; color:var(--text-muted);">Card 1 of 10</div>
+          <button class="btn btn-secondary" onclick="openAddCardModal()" style="font-size:0.85rem;">
+            <i class="bi bi-plus-lg"></i> Add Card
+          </button>
+        </div>
+
+        <!-- Session Progress Bar -->
+        <div style="max-width:650px; margin:0 auto 20px auto; height:6px; border-radius:999px; background:var(--bg-secondary); border:1px solid var(--border); overflow:hidden;">
+          <div id="flashcardProgressBar" style="height:100%; width:0%; background:linear-gradient(90deg, #2563EB, #60A5FA); border-radius:999px; transition:width 420ms cubic-bezier(0.22, 1, 0.36, 1); box-shadow:0 0 10px rgba(59,130,246,0.5);"></div>
+        </div>
+
+        <!-- 3D Flashcard Deck Stage -->
+        <div class="flashcard-deck-stage">
+          <div class="flashcard-ghost flashcard-ghost-2" id="flashcardGhost2"></div>
+          <div class="flashcard-ghost flashcard-ghost-1" id="flashcardGhost1"></div>
+          <div class="flashcard-wrapper" id="flashcardElement" onclick="flipCard()">
+          <div class="flashcard-inner">
+            <!-- Front -->
+            <div class="flashcard-front holo-border">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span id="cardDifficultyBadge" style="font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; background:#f1f5f9; color:#475569;">MEDIUM</span>
+                <span style="font-size:0.8rem; color:var(--text-muted);"><i class="bi bi-arrow-repeat"></i> Click or <span class="kbd-hint">Space</span> to flip</span>
+              </div>
+              <div id="cardQuestion" style="font-size:1.35rem; font-weight:700; line-height:1.4; margin:auto 0;">Question loading...</div>
+              <div style="font-size:0.75rem; color:var(--text-muted);">Front: Question / Concept</div>
+            </div>
+
+            <!-- Back -->
+            <div class="flashcard-back holo-border">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; background:rgba(255,255,255,0.4);"><i class="bi bi-check2-circle"></i> ANSWER</span>
+                <span style="font-size:0.8rem;"><i class="bi bi-arrow-repeat"></i> Click or <span class="kbd-hint">Space</span> to flip back</span>
+              </div>
+              <div id="cardAnswer" style="font-size:1.15rem; font-weight:600; line-height:1.5; margin:auto 0; text-align:left;">Answer loading...</div>
+              <div style="font-size:0.75rem;">Rate your recall below to schedule next review</div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- SM-2 Recall Rating Buttons -->
+        <div style="max-width:650px; margin:0 auto; display:flex; gap:10px;">
+          <button class="rating-btn" onclick="rateRecall('forgotten')" style="background:#fee2e2; color:#991b1b;">
+            <span><i class="bi bi-x-circle-fill"></i> Forgotten <span class="kbd-hint">1</span></span>
+            <small style="opacity:0.8;">1 day</small>
+          </button>
+          <button class="rating-btn" onclick="rateRecall('hard')" style="background:#fef3c7; color:#92400e;">
+            <span><i class="bi bi-exclamation-circle-fill"></i> Hard <span class="kbd-hint">2</span></span>
+            <small style="opacity:0.8;">1 day</small>
+          </button>
+          <button class="rating-btn" onclick="rateRecall('medium')" style="background:#e0f2fe; color:#0369a1;">
+            <span><i class="bi bi-hand-thumbs-up-fill"></i> Medium <span class="kbd-hint">3</span></span>
+            <small style="opacity:0.8;">3 days</small>
+          </button>
+          <button class="rating-btn" onclick="rateRecall('easy')" style="background:#d1fae5; color:#065f46;">
+            <span><i class="bi bi-star-fill"></i> Easy <span class="kbd-hint">4</span></span>
+            <small style="opacity:0.8;">7+ days</small>
+          </button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Create Set Modal -->
+  <div id="createSetModal" class="modal-backdrop" style="display:none; position:fixed; inset:0; z-index:999; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+    <div style="background:var(--bg-card); width:90%; max-width:480px; border-radius:20px; padding:28px; border:1px solid var(--border);">
+      <h3 style="font-size:1.25rem; font-weight:800; margin-top:0;">Create Flashcard Collection</h3>
+      <form onsubmit="handleCreateSet(event)">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Subject *</label>
+          <select id="setSubjectSelect" class="form-control" required style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--surface);">
+            <option value="">Loading subjects...</option>
+          </select>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Collection Title *</label>
+          <input type="text" id="setTitle" required placeholder="e.g. Operating Systems Key Concepts" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border);" />
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Description</label>
+          <textarea id="setDescription" rows="3" placeholder="Optional collection summary" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border);"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateSetModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Set</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Card Modal -->
+  <div id="addCardModal" class="modal-backdrop" style="display:none; position:fixed; inset:0; z-index:999; background:rgba(0,0,0,0.5); backdrop-filter:blur(4px); align-items:center; justify-content:center;">
+    <div style="background:var(--bg-card); width:90%; max-width:480px; border-radius:20px; padding:28px; border:1px solid var(--border);">
+      <h3 style="font-size:1.25rem; font-weight:800; margin-top:0;">Add Custom Flashcard</h3>
+      <form onsubmit="handleAddCard(event)">
+        <div style="margin-bottom:14px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Question / Prompt *</label>
+          <textarea id="cardQInput" required rows="2" placeholder="What is..." style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border);"></textarea>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Answer / Key Concept *</label>
+          <textarea id="cardAInput" required rows="3" placeholder="The answer is..." style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border);"></textarea>
+        </div>
+        <div style="margin-bottom:20px;">
+          <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:6px;">Difficulty</label>
+          <select id="cardDiffSelect" style="width:100%; padding:10px; border-radius:10px; border:1px solid var(--border);">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary" onclick="closeAddCardModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/flashcards.js"></script>
+</body>
+</html>

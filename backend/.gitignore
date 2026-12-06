@@ -1,0 +1,47 @@
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# User uploads (keep the folder)
+uploads/*
+!uploads/.gitkeep
+
+# Node dependencies
+node_modules/
+
+# IDE files
+.vscode/
+.idea/
+
+  desktop.ini
+*.dist-info/
+scratch/ 
+
+
+@"
+
+# Windows and generated package files
+desktop.ini
+*.dist-info/
+
+# Temporary inspection scripts
+scratch/
+"@ | Add-Content .gitignore
+
+
+
+
+# Logs
+*.log

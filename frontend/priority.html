@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Study Priority — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <style>
+    .priority-col-title { font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .priority-item-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-md); padding: 16px; margin-bottom: 12px; transition: all var(--transition); box-shadow: var(--shadow-sm); }
+    .priority-item-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .priority-item-card.urgent { border-left: 4px solid var(--danger); }
+    .priority-item-card.medium { border-left: 4px solid var(--warning); }
+    .priority-item-card.revision { border-left: 4px solid var(--info); }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="ai-assistant.html" class="nav-link"><span>🤖</span> AI Chatbot</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link active"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="page-title">Study Priority & Recommendations 🎯</div>
+            <div class="page-breadcrumb">Target weak concepts and upcoming spaced repetition revisions</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle"><i class="bi bi-moon-fill" id="themeIcon"></i> <span id="themeLabel">Dark</span></button>
+          <a href="notifications.html" class="icon-btn" title="Notifications"><i class="bi bi-bell"></i></a>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Top Action Card -->
+        <div class="card mb-6">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+              <div class="card-title">Priority-Driven Study Plan</div>
+              <div class="card-subtitle">Topics requiring urgent focus based on difficulty, low confidence, and PYQ frequency</div>
+            </div>
+            <a href="daily-planner.html" class="btn btn-primary" style="text-decoration:none;">
+              <i class="bi bi-calendar2-plus"></i> Generate 7-Day Plan
+            </a>
+          </div>
+        </div>
+
+        <!-- 3 Priority Columns Grid -->
+        <div class="grid-3 mb-6" id="priorityColumnsGrid">
+          <!-- Col 1: High Priority / Weak Topics -->
+          <div class="card">
+            <div class="priority-col-title">
+              <span><i class="bi bi-exclamation-triangle text-danger"></i> Weak Topics (<span id="weakCount">0</span>)</span>
+              <span class="badge badge-high">URGENT</span>
+            </div>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">Low confidence score (≤ 2) & high difficulty</p>
+            <div id="weakTopicsList" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="loading-state"><div class="spinner"></div><span>Calculating weak topics...</span></div>
+            </div>
+          </div>
+
+          <!-- Col 2: Incomplete Topics -->
+          <div class="card">
+            <div class="priority-col-title">
+              <span><i class="bi bi-bookmark text-warning"></i> Incomplete (<span id="incompleteCount">0</span>)</span>
+              <span class="badge badge-medium">PENDING</span>
+            </div>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">Topics scheduled for first-pass study</p>
+            <div id="incompleteTopicsList" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="loading-state"><div class="spinner"></div><span>Loading pending topics...</span></div>
+            </div>
+          </div>
+
+          <!-- Col 3: Spaced Repetition Due -->
+          <div class="card">
+            <div class="priority-col-title">
+              <span><i class="bi bi-arrow-repeat text-info"></i> Revision Due (<span id="revisionCount">0</span>)</span>
+              <span class="badge badge-blue">RETENTION</span>
+            </div>
+            <p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:14px;">Spaced repetition Stage 1 (3d) & Stage 2 (7d)</p>
+            <div id="revisionTopicsList" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="loading-state"><div class="spinner"></div><span>Calculating retention schedule...</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state card" id="priorityEmptyState" style="display:none;">
+          <div class="empty-state-mascot">🎯</div>
+          <div class="empty-state-title">All topics mastered!</div>
+          <div class="empty-state-desc">You currently have no high-risk weak topics. Ask the AI Chatbot for study strategies, practice questions, or next-step guidance!</div>
+          <a href="ai-assistant.html" class="btn btn-primary mt-4"><i class="bi bi-robot"></i> Open AI Chatbot</a>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/priority.js"></script>
+</body>
+</html>

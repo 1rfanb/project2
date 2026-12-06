@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exam Readiness Prediction &amp; Diagnostics — Intelligent Exam Planner</title>
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    .gauge-card {
+      background: var(--bg-card);
+      border-radius: 24px;
+      padding: 36px 24px;
+      border: 1px solid var(--border);
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+    }
+    .gauge-svg {
+      width: 220px;
+      height: 220px;
+      transform: rotate(-90deg);
+    }
+    .gauge-bg {
+      fill: none;
+      stroke: var(--surface);
+      stroke-width: 14;
+    }
+    .gauge-progress {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 14;
+      stroke-linecap: round;
+      stroke-dasharray: 565; /* 2 * PI * 90 */
+      stroke-dashoffset: 565;
+      transition: stroke-dashoffset 1.25s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+      filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.45));
+    }
+    .factor-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--surface);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .factor-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--primary);
+      transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-layout">
+    <main class="main-content" style="max-width: 1100px; margin: 0 auto; padding: 30px 20px;">
+      
+      <!-- Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; flex-wrap:wrap; gap:16px;">
+        <div>
+          <a href="dashboard.html" style="text-decoration:none; color:var(--text-muted); font-size:0.875rem; display:inline-flex; align-items:center; gap:6px; margin-bottom:6px;">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+          </a>
+          <h1 style="font-size:1.8rem; font-weight:800; margin:0;">
+            📊 Exam Readiness &amp; Diagnostics
+          </h1>
+          <p style="color:var(--text-muted); margin:4px 0 0 0;">
+            Multi-factor predictive score modeling your syllabus progress, mock test accuracy, and revision consistency.
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+            <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+            <span id="themeLabel">Dark</span>
+          </button>
+          <button class="btn btn-secondary" onclick="loadReadinessData()">
+            <i class="bi bi-arrow-clockwise"></i> Refresh Diagnostics
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Row: Gauge & 4 Factors Breakdown -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:24px; margin-bottom:30px;">
+        <!-- Circular Gauge -->
+        <div class="gauge-card holo-border">
+          <div style="position:relative; width:220px; height:220px; margin:0 auto;">
+            <svg class="gauge-svg" viewBox="0 0 200 200">
+              <circle class="gauge-bg" cx="100" cy="100" r="90"></circle>
+              <circle class="gauge-orbit-ticks" cx="100" cy="100" r="76"></circle>
+              <circle id="readinessGaugeBar" class="gauge-progress" cx="100" cy="100" r="90"></circle>
+            </svg>
+            <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+              <span id="readinessScoreText" style="font-size:2.8rem; font-weight:800; line-height:1; color:var(--text);">--%</span>
+              <span id="confidenceBadge" style="margin-top:6px; font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:12px; background:rgba(37,99,235,0.2); color:#60A5FA; border:1px solid rgba(59,130,246,0.35);">CALCULATING</span>
+            </div>
+          </div>
+          <h3 style="font-size:1.15rem; font-weight:800; margin:18px 0 4px 0;">Overall Preparation Index</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Aggregated across all registered subjects</p>
+        </div>
+
+        <!-- Contributing Factors -->
+        <div class="card" style="padding:28px; border-radius:24px; border:1px solid var(--border); background:var(--bg-card); display:flex; flex-direction:column; justify-content:space-between;">
+          <h3 style="font-size:1.1rem; font-weight:800; margin:0 0 16px 0;">Diagnostic Factors Breakdown</h3>
+          
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700;">
+                <span>📚 Syllabus Completion (35% weight)</span>
+                <span id="factorSyllabusScore">0%</span>
+              </div>
+              <div class="factor-bar"><div id="factorSyllabusFill" class="factor-fill" style="width:0%; background:#2563EB;"></div></div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700;">
+                <span>📝 Mock Exam Accuracy (30% weight)</span>
+                <span id="factorMockScore">0%</span>
+              </div>
+              <div class="factor-bar"><div id="factorMockFill" class="factor-fill" style="width:0%; background:#3B82F6;"></div></div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700;">
+                <span>🔁 Spaced Repetition (20% weight)</span>
+                <span id="factorRepetitionScore">0%</span>
+              </div>
+              <div class="factor-bar"><div id="factorRepetitionFill" class="factor-fill" style="width:0%; background:#60A5FA;"></div></div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:700;">
+                <span>⏱️ Focus Consistency (15% weight)</span>
+                <span id="factorFocusScore">0%</span>
+              </div>
+              <div class="factor-bar"><div id="factorFocusFill" class="factor-fill" style="width:0%; background:#93C5FD;"></div></div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; font-size:0.75rem; color:var(--text-muted); background:var(--bg-secondary); border:1px solid var(--border); padding:10px 14px; border-radius:12px;">
+            <i class="bi bi-info-circle"></i> Factor scores are computed dynamically from real database study sessions and test attempts.
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject-Wise Readiness -->
+      <div class="card" style="padding:28px; border-radius:24px; border:1px solid var(--border); background:var(--bg-card); margin-bottom:30px;">
+        <h3 style="font-size:1.15rem; font-weight:800; margin:0 0 16px 0;">Subject Readiness Breakdown</h3>
+        <div id="subjectReadinessContainer">
+          <p style="color:var(--text-muted); font-size:0.9rem;">Loading subject scores...</p>
+        </div>
+      </div>
+
+      <!-- Smart Recommendations -->
+      <div class="card" style="padding:28px; border-radius:24px; border:1px solid var(--border); background:var(--bg-card); margin-bottom:30px;">
+        <h3 style="font-size:1.15rem; font-weight:800; margin:0 0 16px 0;">💡 Actionable Preparation Recommendations</h3>
+        <div id="recommendationsContainer">
+          <p style="color:var(--text-muted); font-size:0.9rem;">Evaluating study profile...</p>
+        </div>
+      </div>
+
+      <!-- Transparent Disclaimer (Requirement 8) -->
+      <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(245, 158, 11, 0.35); padding:16px 20px; border-radius:16px; font-size:0.82rem; color:#FCD34D; display:flex; gap:12px; align-items:flex-start;">
+        <i class="bi bi-shield-exclamation" style="font-size:1.2rem; flex-shrink:0;"></i>
+        <div>
+          <strong>Transparent Diagnostic Disclaimer:</strong>
+          <span id="disclaimerText">
+            The readiness index is an advisory diagnostic score calculated solely from your completed topics, mock test attempts, revision recalls, and logged focus hours. It is designed to guide your revision schedule and does not guarantee specific examination results.
+          </span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/readiness.js"></script>
+</body>
+</html>

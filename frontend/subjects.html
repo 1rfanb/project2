@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html data-theme="dark" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Subjects — Intelligent Exam Planner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script>
+    const t = localStorage.getItem('examplanner_theme_v2') ? (localStorage.getItem('examplanner_theme') || 'dark') : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  </script>
+  <style>
+    .subjects-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media(max-width:1100px){ .subjects-grid { grid-template-columns: repeat(2,1fr); } }
+    @media(max-width:680px){ .subjects-grid { grid-template-columns: 1fr; } }
+    .subject-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-card); transition: transform var(--transition), box-shadow var(--transition); display: flex; flex-direction: column; }
+    .subject-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+    .subject-card-header { background: linear-gradient(135deg, #0B1120 0%, #1D4ED8 60%, #2563EB 100%); padding: 20px 20px 16px; color: #fff; border-bottom: 1px solid rgba(59,130,246,0.3); }
+    .subject-card-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+    .subject-card-stars { font-size: 0.85rem; opacity: 0.9; }
+    .subject-card-body { padding: 16px 20px; flex: 1; }
+    .progress-wrap { margin-bottom: 14px; }
+    .progress-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; }
+    .progress-bar-track { height: 7px; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border); overflow: hidden; }
+    .progress-bar-fill-green { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #1D4ED8, #3B82F6, #60A5FA); transition: width 0.6s ease; }
+    .progress-bar-fill-orange { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F59E0B, #FBBF24); transition: width 0.6s ease; }
+    .progress-bar-fill-red { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #EF4444, #F87171); transition: width 0.6s ease; }
+    .subject-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .meta-pill { background: var(--primary-xlight); color: var(--primary-light); border: 1px solid rgba(59,130,246,0.28); font-size: 0.75rem; font-weight: 600; border-radius: var(--radius-pill); padding: 3px 10px; }
+    .meta-pill.sem { background: rgba(96,165,250,0.16); color: #93C5FD; border: 1px solid rgba(96,165,250,0.3); }
+    .subject-card-footer { padding: 12px 20px; border-top: 1px solid var(--divider); display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg-secondary); }
+    .icon-action-btn { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.85rem; transition: background var(--transition), color var(--transition); }
+    .icon-action-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .icon-action-btn.del:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .syllabus-btn { font-size: 0.8rem; padding: 5px 12px; background: transparent; border: 1px solid var(--primary); color: var(--primary); border-radius: var(--radius-pill); cursor: pointer; font-weight: 600; transition: all var(--transition); text-decoration: none; }
+    .syllabus-btn:hover { background: var(--primary); color: #fff; }
+    /* Star rating widget */
+    .star-rating { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+    .star-rating input { display: none; }
+    .star-rating label { font-size: 1.5rem; color: #ccc; cursor: pointer; transition: color 0.15s; }
+    .star-rating input:checked ~ label,
+    .star-rating label:hover,
+    .star-rating label:hover ~ label { color: #F59E0B; }
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.show { display: flex; }
+    .modal-box { background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); width: 100%; max-width: 440px; overflow: hidden; }
+    .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--divider); display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0; }
+    .modal-close { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: var(--text-muted); line-height: 1; }
+    .modal-body { padding: 24px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-primary); font-family: var(--font); font-size: 0.9rem; outline: none; transition: border-color var(--transition), box-shadow var(--transition); box-sizing: border-box; }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--accent-glow); }
+    .btn-primary-action { width: 100%; padding: 11px; background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border: none; border-radius: var(--radius-md); font-size: 0.95rem; font-weight: 700; cursor: pointer; font-family: var(--font); transition: opacity var(--transition); }
+    .btn-primary-action:hover { opacity: 0.9; }
+    .btn-primary-action:disabled { opacity: 0.6; cursor: not-allowed; }
+    /* Empty state */
+    .empty-state-block { text-align: center; padding: 60px 20px; }
+    .empty-state-block .es-emoji { font-size: 4rem; display: block; margin-bottom: 16px; }
+    .empty-state-block h3 { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+    .empty-state-block p { color: var(--text-muted); font-size: 0.95rem; }
+    /* Page header bar */
+    .page-header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+    .page-header-bar h1 { font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0; }
+    .btn-add { display: inline-flex; align-items: center; gap: 7px; padding: 10px 20px; background: linear-gradient(135deg, var(--primary), var(--lime)); color: #fff; border: none; border-radius: var(--radius-pill); font-size: 0.9rem; font-weight: 700; cursor: pointer; font-family: var(--font); box-shadow: var(--shadow-sm); transition: transform var(--transition), box-shadow var(--transition); }
+    .btn-add:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  </style>
+</head>
+<body>
+  <div class="bg-blobs"></div>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎓</div>
+        <div class="sidebar-logo-text">ExamPlanner <span>AI-Powered Study</span></div>
+        <button onclick="document.getElementById('sidebar').classList.remove('open')" style="margin-left:auto;background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:18px;display:none" id="sidebarCloseBtn">✕</button>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <a href="dashboard.html" class="nav-link"><span>🏠</span> Dashboard</a>
+        <a href="subjects.html" class="nav-link"><span>📚</span> My Subjects</a>
+        <a href="ai-assistant.html" class="nav-link"><span>🤖</span> AI Chatbot</a>
+        <div class="nav-section-label">Planning</div>
+        <a href="daily-planner.html" class="nav-link"><span>🧠</span> AI Study Planner</a>
+        <a href="semester-planner.html" class="nav-link"><span>🗓️</span> Semester Planner</a>
+        <a href="exams.html" class="nav-link"><span>✍️</span> My Exams</a>
+        <div class="nav-section-label">Analytics</div>
+        <a href="analytics.html" class="nav-link"><span>📊</span> Analytics</a>
+        <a href="history.html" class="nav-link"><span>📅</span> Study History</a>
+        <a href="priority.html" class="nav-link"><span>🎯</span> Priority Topics</a>
+        <div class="nav-section-label">Collaboration</div>
+        <a href="study-groups.html" class="nav-link"><span>👥</span> Study Groups</a>
+        <a href="notifications.html" class="nav-link"><span>🔔</span> Notifications</a>
+        <div class="nav-section-label">Account</div>
+        <a href="#" class="nav-link"><span>⚙️</span> Settings</a>
+        <a href="#" class="nav-link" onclick="logout();return false;"><span>🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card" id="userCard">
+          <div class="user-avatar" id="userAvatarInitials">S</div>
+          <div class="user-info">
+            <div class="user-name" id="userGreeting">Student</div>
+            <div class="user-role">Student Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div style="flex:1;min-width:0;">
+      <!-- Topbar -->
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebarToggle" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('active')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <div class="page-title">My Subjects 📚</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" id="themeToggle">🌙 Dark</button>
+          <div class="icon-btn" title="Notifications"><span>🔔</span></div>
+        </div>
+      </header>
+      <div class="sidebar-overlay" id="sidebarOverlay" onclick="document.getElementById('sidebar').classList.remove('open');this.classList.remove('active')"></div>
+
+      <main class="main-content" id="mainContent">
+        <!-- Page header -->
+        <div class="page-header-bar">
+          <h1>My Subjects 📚</h1>
+          <button class="btn-add" onclick="openModal('addSubjectModal')">
+            <i class="bi bi-plus-lg"></i> Add Subject
+          </button>
+        </div>
+
+        <!-- Subjects Grid -->
+        <div class="subjects-grid" id="subjectsGrid"></div>
+
+        <!-- Empty State -->
+        <div class="empty-state-block" id="subjectsEmptyState" style="display:none;">
+          <span class="es-emoji">📚</span>
+          <h3>No Subjects Yet</h3>
+          <p>Add your first subject to get started on your study journey!</p>
+          <button class="btn-add" style="margin:20px auto 0;display:inline-flex;" onclick="openModal('addSubjectModal')">
+            <i class="bi bi-plus-lg"></i> Add First Subject
+          </button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- Add Subject Modal -->
+  <div class="modal-overlay" id="addSubjectModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>➕ Add New Subject</h3>
+        <button class="modal-close" onclick="closeModal('addSubjectModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="addSubjectForm" autocomplete="off">
+          <div class="form-group">
+            <label for="addSubjectName">Subject Name *</label>
+            <input type="text" id="addSubjectName" name="subject_name" class="form-control" placeholder="e.g. Data Structures, Physics…" required>
+          </div>
+          <div class="form-group">
+            <label>Difficulty Level</label>
+            <div class="star-rating" id="addStarRating">
+              <input type="radio" name="difficulty" id="addStar5" value="5"><label for="addStar5" title="5 stars">★</label>
+              <input type="radio" name="difficulty" id="addStar4" value="4"><label for="addStar4" title="4 stars">★</label>
+              <input type="radio" name="difficulty" id="addStar3" value="3" checked><label for="addStar3" title="3 stars">★</label>
+              <input type="radio" name="difficulty" id="addStar2" value="2"><label for="addStar2" title="2 stars">★</label>
+              <input type="radio" name="difficulty" id="addStar1" value="1"><label for="addStar1" title="1 star">★</label>
+            </div>
+          </div>
+          <button type="submit" class="btn-primary-action" id="addSubjectSubmitBtn">
+            <i class="bi bi-check-lg"></i> Save Subject
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Subject Modal -->
+  <div class="modal-overlay" id="editSubjectModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>✏️ Edit Subject</h3>
+        <button class="modal-close" onclick="closeModal('editSubjectModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="editSubjectForm" autocomplete="off">
+          <input type="hidden" id="editSubjectId">
+          <div class="form-group">
+            <label for="editSubjectNameInput">Subject Name *</label>
+            <input type="text" id="editSubjectNameInput" name="subject_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Difficulty Level</label>
+            <div class="star-rating" id="editStarRating">
+              <input type="radio" name="difficulty" id="editStar5" value="5"><label for="editStar5" title="5 stars">★</label>
+              <input type="radio" name="difficulty" id="editStar4" value="4"><label for="editStar4" title="4 stars">★</label>
+              <input type="radio" name="difficulty" id="editStar3" value="3"><label for="editStar3" title="3 stars">★</label>
+              <input type="radio" name="difficulty" id="editStar2" value="2"><label for="editStar2" title="2 stars">★</label>
+              <input type="radio" name="difficulty" id="editStar1" value="1"><label for="editStar1" title="1 star">★</label>
+            </div>
+            <input type="hidden" id="editDifficultyInput" name="difficulty_hidden" value="3">
+          </div>
+          <button type="submit" class="btn-primary-action" id="editSubjectSubmitBtn">
+            <i class="bi bi-check-lg"></i> Update Subject
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/motion.js"></script>
+  <script src="js/subjects.js"></script>
+  <script>
+    // Theme toggle
+    const themeBtn = document.getElementById('themeToggle');
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('examplanner_theme', theme);
+      if(themeBtn) themeBtn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    }
+    applyTheme(localStorage.getItem('examplanner_theme') || 'light');
+    if(themeBtn) themeBtn.onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    // Set active nav link
+    document.querySelectorAll('.nav-link').forEach(l => {
+      if(l.getAttribute('href') === window.location.pathname.split('/').pop()) l.classList.add('active');
+    });
+    // Update user avatar
+    const u = JSON.parse(localStorage.getItem('examplanner_user')||'null');
+    if(u) {
+      const el = document.getElementById('userAvatarInitials');
+      const gr = document.getElementById('userGreeting');
+      if(el) el.textContent = u.name ? u.name[0].toUpperCase() : 'S';
+      if(gr) gr.textContent = u.name || 'Student';
+    }
+  </script>
+</body>
+</html>
